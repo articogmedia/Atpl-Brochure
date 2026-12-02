@@ -1,21 +1,47 @@
-import Brochure from "@/components/Brochure";
-import { content as c } from "@/lib/content";
+import Link from "next/link";
+import { brochures, catalogCopy } from "@/brochures/registry";
 
 export default function Home() {
   return (
-    <>
-      <Brochure />
-      {/* Plain-text copy for search engines and screen readers */}
-      <div className="sr-only">
-        <h1>{c.company} — AC & HVAC solutions in Hyderabad</h1>
-        <p>{c.about}</p>
-        <h2>Services</h2>
-        <ul>{c.services.map((s) => <li key={s.name}>{s.name}: {s.text}</li>)}</ul>
-        <h2>Products</h2>
-        <ul>{c.products.map((p) => <li key={p.name}>{p.name}</li>)}</ul>
-        <h2>Contact</h2>
-        <p>{c.contact.phone} · {c.contact.email} · {c.contact.address}</p>
+    <main className="catalog-screen" data-brochure="catalog" aria-label={catalogCopy.title}>
+      <div className="catalog-content">
+        <header className="catalog-header">
+          <h1>{catalogCopy.title}</h1>
+          <p>{catalogCopy.subtitle}</p>
+        </header>
+        <div className="brochure-grid">
+          {brochures.map((brochure) => {
+            const card = (
+              <>
+                <span className="brochure-number">{String(brochure.number).padStart(2, "0")}</span>
+                <span className="brochure-cover">
+                  <img src={brochure.coverImage} alt={brochure.coverAlt} />
+                </span>
+                <span className="brochure-info">
+                  <span className="brochure-name">{brochure.name}</span>
+                  <span className="brochure-description">{brochure.description}</span>
+                  {!brochure.ready && <span className="brochure-status">{catalogCopy.comingSoon}</span>}
+                </span>
+              </>
+            );
+
+            return brochure.ready ? (
+              <Link
+                key={brochure.slug}
+                className="brochure-card brochure-card-link"
+                href={`/${brochure.slug}`}
+                aria-label={`${brochure.name}: ${brochure.description}`}
+              >
+                {card}
+              </Link>
+            ) : (
+              <article key={brochure.slug} className="brochure-card brochure-card-disabled" aria-disabled="true">
+                {card}
+              </article>
+            );
+          })}
+        </div>
       </div>
-    </>
+    </main>
   );
 }

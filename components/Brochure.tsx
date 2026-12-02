@@ -1,9 +1,7 @@
 "use client";
 
 import HTMLFlipBook from "react-pageflip";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { content as c } from "@/lib/content";
-import { pages, sections } from "./Pages";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Icon from "./Icon";
 
 // react-pageflip's TypeScript props are very strict; the runtime accepts what we pass.
@@ -11,10 +9,45 @@ import Icon from "./Icon";
 const Book = HTMLFlipBook as unknown as React.ComponentType<any>;
 
 const RATIO = 0.72; // page width / height (portrait, close to A4)
-const TOTAL = pages.length;
 const SHOW_PDF = process.env.NEXT_PUBLIC_SHOW_PDF === "true";
 
 type Size = { w: number; h: number; portrait: boolean; offsetY: number };
+type Section = { label: string; index: number };
+type ContactDetails = { phone: string; email: string };
+type BrochureCopy = {
+  company: string;
+  tagline: string[];
+  exploreHint: string;
+  clickToOpen: string;
+  heroLine: string;
+  loadingText: string;
+  downloadPdf: string;
+  downloadPdfPath: string;
+  share: { label: string; copied: string; copyError: string };
+  contactActions: { call: string; whatsapp: string; email: string; whatsappMessage: string };
+  metadata: { title: string };
+  controls: {
+    allBrochures: string;
+    previousPage: string;
+    nextPage: string;
+    fullscreen: string;
+    page: string;
+    of: string;
+    companyIntroduction: string;
+    contactPanel: string;
+  };
+};
+type BrochureProps = {
+  slug: string;
+  pages: ReactNode[];
+  sections: Section[];
+  contact: ContactDetails;
+  content: BrochureCopy;
+  backgroundImage: string;
+  watermarkImage: string;
+  logoImage: string;
+  logoAlt: string;
+};
 
 function computeSize(): Size {
   const vw = window.innerWidth;
@@ -33,7 +66,7 @@ function computeSize(): Size {
   return { w: Math.round(w), h: Math.round(h), portrait, offsetY };
 }
 
-export default function Brochure() {
+export default function Brochure({ slug, pages, sections, contact, content, backgroundImage, watermarkImage, logoImage, logoAlt }: BrochureProps) {
   const book = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [size, setSize] = useState<Size | null>(null);
   const [page, setPage] = useState(0);
@@ -41,6 +74,7 @@ export default function Brochure() {
   const [bookReady, setBookReady] = useState(false);
   const [hasTurnedPage, setHasTurnedPage] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
+  const total = pages.length;
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
@@ -81,15 +115,15 @@ export default function Brochure() {
 
   const copyLink = async () => {
     if (!navigator.clipboard?.writeText) {
-      setShareStatus(c.share.copyError);
+      setShareStatus(content.share.copyError);
       return;
     }
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setShareStatus(c.share.copied);
+      setShareStatus(content.share.copied);
     } catch (error) {
       console.error("Unable to copy the brochure link.", error);
-      setShareStatus(c.share.copyError);
+      setShareStatus(content.share.copyError);
     }
   };
 
@@ -97,7 +131,7 @@ export default function Brochure() {
     setShareStatus("");
     if (navigator.share) {
       try {
-        await navigator.share({ title: c.metadata.title, text: c.heroLine, url: window.location.href });
+        await navigator.share({ title: content.metadata.title, text: content.heroLine, url: window.location.href });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -108,12 +142,19 @@ export default function Brochure() {
   };
 
   const portrait = size?.portrait ?? false;
-  const last = TOTAL - 1;
+  const last = total - 1;
   // A closed book sits on one side; slide it so the cover and back cover stay centred.
   const shift = !size || portrait ? 0 : page === 0 ? -size.w / 2 : page >= last ? size.w / 2 : 0;
-  const phoneLink = c.contact.phone.replace(/\s/g, "");
-  const whatsappNumber = c.contact.phone.replace(/\D/g, "");
-  const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(c.contactActions.whatsappMessage)}`;
+  const phoneLink = contact.phone.replace(/\s/g, "");
+  const whatsappNumber = contact.phone.replace(/\D/g, "");
+  const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(content.contactActions.whatsappMessage)}`;
+  const shellStyle: CSSProperties & {
+    "--brochure-background-image": string;
+    "--brochure-watermark-image": string;
+  } = {
+    "--brochure-background-image": `url("${backgroundImage}")`,
+    "--brochure-watermark-image": `url("${watermarkImage}")`,
+  };
 
   const label = (() => {
     if (portrait || page === 0 || page >= last) return `${page + 1}`;
@@ -122,27 +163,27 @@ export default function Brochure() {
   })();
 
   return (
-    <div className="shell">
+    <div className="shell" data-brochure={slug} style={shellStyle}>
       <main className="stage">
-        <aside className="side-panel side-left" aria-label="Company introduction">
-          <p className="side-company">{c.company}</p>
+        <aside className="side-panel side-left" aria-label={content.controls.companyIntroduction}>
+          <p className="side-company">{content.company}</p>
           <p className="side-tagline">
-            {c.tagline.map((word) => <span key={word}>{word}</span>)}
+            {content.tagline.map((word) => <span key={word}>{word}</span>)}
           </p>
-          <p className="side-prompt">{c.exploreHint}</p>
+          <p className="side-prompt">{content.exploreHint}</p>
         </aside>
-        <aside className="side-panel side-right" aria-label="Contact Air Trendz">
+        <aside className="side-panel side-right" aria-label={content.controls.contactPanel}>
           <div className="side-contact-card">
-            <a href={`tel:${phoneLink}`} aria-label={c.contactActions.call} title={c.contactActions.call}>
+            <a href={`tel:${phoneLink}`} aria-label={content.contactActions.call} title={content.contactActions.call}>
               <Icon name="phone" size={20} />
             </a>
-            <a href={whatsappLink} target="_blank" rel="noreferrer" aria-label={c.contactActions.whatsapp} title={c.contactActions.whatsapp}>
+            <a href={whatsappLink} target="_blank" rel="noreferrer" aria-label={content.contactActions.whatsapp} title={content.contactActions.whatsapp}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M20 11.6a8 8 0 0 1-11.6 7.1L4 20l1.3-4.2A8 8 0 1 1 20 11.6Z" />
                 <path d="M9 8.5c.2-.5.4-.5.7-.5h.5l.8 1.8-.6.7c.5 1 1.3 1.7 2.3 2.2l.7-.8 1.8.9c.2.1.3.2.3.4 0 .4-.2 1-.7 1.3-.5.3-1.1.5-2 .2-1-.3-2.2-.9-3.3-2.1s-1.8-2.5-2-3.2 0-1.4.3-1.8z" />
               </svg>
             </a>
-            <a href={`mailto:${c.contact.email}`} aria-label={c.contactActions.email} title={c.contactActions.email}>
+            <a href={`mailto:${contact.email}`} aria-label={content.contactActions.email} title={content.contactActions.email}>
               <Icon name="mail" size={20} />
             </a>
           </div>
@@ -200,24 +241,28 @@ export default function Brochure() {
             }}
           >
             <span className="hint-arrow" aria-hidden="true">←</span>
-            <span>{c.clickToOpen}</span>
+            <span>{content.clickToOpen}</span>
           </div>
         )}
         {!bookReady && (
           <div className="loading" role="status">
-            <span className="spinner" aria-hidden="true" />
-            <span className="sr-only">{c.loadingText}</span>
+            <div className="loading-mark">
+              <img src={logoImage} alt={logoAlt} />
+              <span className="spinner" aria-hidden="true" />
+            </div>
+            <span className="sr-only">{content.loadingText}</span>
           </div>
         )}
       </main>
 
       <footer className="controls">
-        <button className="control-icon" onClick={prev} disabled={page === 0} aria-label="Previous page" title="Previous page">
+        <a className="all-brochures" href="/">{content.controls.allBrochures}</a>
+        <button className="control-icon" onClick={prev} disabled={page === 0} aria-label={content.controls.previousPage} title={content.controls.previousPage}>
           <Icon name="prev" />
         </button>
         <div className="count">
           <button className="count-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
-            <span>Page {label} of {TOTAL}</span>
+            <span>{content.controls.page} {label} {content.controls.of} {total}</span>
           </button>
           {menu && (
             <ul className="menu" role="menu">
@@ -232,22 +277,22 @@ export default function Brochure() {
             </ul>
           )}
         </div>
-        <button className="next-btn" onClick={next} disabled={page >= last} aria-label="Next page" title="Next page">
+        <button className="next-btn" onClick={next} disabled={page >= last} aria-label={content.controls.nextPage} title={content.controls.nextPage}>
           <Icon name="next" />
         </button>
         <span className="control-divider" aria-hidden="true" />
         {SHOW_PDF && (
-          <a className="control-icon" href="/atpl-brochure.pdf" download aria-label={c.downloadPdf} title={c.downloadPdf}>
+          <a className="control-icon" href={content.downloadPdfPath} download aria-label={content.downloadPdf} title={content.downloadPdf}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
               <path d="M5 17v4h14v-4" />
             </svg>
           </a>
         )}
-        <button className="control-icon" onClick={share} aria-label={c.share.label} title={c.share.label}>
+        <button className="control-icon" onClick={share} aria-label={content.share.label} title={content.share.label}>
           <Icon name="share" size={20} />
         </button>
-        <button className="control-icon" onClick={fullscreen} aria-label="Fullscreen" title="Fullscreen">
+        <button className="control-icon" onClick={fullscreen} aria-label={content.controls.fullscreen} title={content.controls.fullscreen}>
           <Icon name="expand" size={20} />
         </button>
         <span className="sr-only" aria-live="polite">{shareStatus}</span>

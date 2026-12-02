@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Source_Sans_3 } from "next/font/google";
-import { content as c } from "@/lib/content";
+import { brochures, catalogCopy } from "@/brochures/registry";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display" });
@@ -8,24 +8,28 @@ const body = Source_Sans_3({ subsets: ["latin"], variable: "--font-body" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.airtrendz.co.in"),
-  title: c.metadata.title,
-  description: c.metadata.description,
-  icons: { icon: c.images.logo, shortcut: c.images.logo, apple: c.images.logo },
+  title: catalogCopy.title,
+  description: catalogCopy.metadataDescription,
+  icons: {
+    icon: brochures[0].iconImage,
+    shortcut: brochures[0].iconImage,
+    apple: brochures[0].iconImage,
+  },
   openGraph: {
-    title: c.metadata.title,
-    description: c.metadata.description,
+    title: catalogCopy.title,
+    description: catalogCopy.metadataDescription,
     type: "website",
-    siteName: c.company,
-    images: [{ url: c.images.hero, alt: c.metadata.imageAlt }],
+    siteName: catalogCopy.title,
+    images: [{ url: brochures[0].coverImage, alt: brochures[0].coverAlt }],
   },
   twitter: {
     card: "summary_large_image",
-    title: c.metadata.title,
-    description: c.metadata.description,
-    images: [c.images.hero],
+    title: catalogCopy.title,
+    description: catalogCopy.metadataDescription,
+    images: [brochures[0].coverImage],
   },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0c1b36" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

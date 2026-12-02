@@ -1,6 +1,6 @@
 import { forwardRef, type ReactNode } from "react";
-import { content as c } from "@/lib/content";
-import Icon from "./Icon";
+import { content as c } from "./content";
+import Icon from "@/components/Icon";
 
 type PageProps = { children: ReactNode; hard?: boolean; className?: string };
 
@@ -16,7 +16,7 @@ export const Page = forwardRef<HTMLDivElement, PageProps>(function Page({ childr
 const Folio = ({ n, light }: { n: number; light?: boolean }) => (
   <span className={`folio${light ? " folio-light" : ""}`} aria-hidden="true">
     {String(n).padStart(2, "0")}
-    <i /> ATPL
+    <i /> {c.short}
   </span>
 );
 
@@ -27,12 +27,12 @@ const Photo = ({ src, alt, pos = "50% 50%", className = "" }: { src: string; alt
 export const pages: ReactNode[] = [
   /* 1 · Cover */
   <Page key="cover" hard className="cover">
-    <Photo src={c.images.hero} alt="Outdoor AC units installed on a glass building" pos="62% 50%" />
+    <Photo src={c.images.hero} alt={c.imageAlt.cover} pos="62% 50%" />
     <div className="veil-cover" />
     <div className="pad cover-in">
-      <img src={c.images.logo} alt="Air Trendz ATPL logo" className="chip-logo" draggable={false} />
+      <img src={c.images.logo} alt={c.imageAlt.coverLogo} className="chip-logo" draggable={false} />
       <div>
-        <p className="eyebrow light">Company brochure</p>
+        <p className="eyebrow light">{c.pageCopy.cover.eyebrow}</p>
         <h1>
           {c.tagline.map((t) => (
             <span key={t}>{t}</span>
@@ -49,11 +49,11 @@ export const pages: ReactNode[] = [
 
   /* 2 · Photo */
   <Page key="work" className="dark">
-    <Photo src={c.images.about} alt="Technicians lifting a rooftop AC unit into place" pos="55% 50%" />
+    <Photo src={c.images.about} alt={c.imageAlt.work} pos="55% 50%" />
     <div className="veil-bottom" />
     <div className="caption">
-      <p className="eyebrow light">Our work</p>
-      <p className="caption-text">Residential and commercial installations across Hyderabad.</p>
+      <p className="eyebrow light">{c.pageCopy.work.eyebrow}</p>
+      <p className="caption-text">{c.pageCopy.work.caption}</p>
     </div>
     <Folio n={2} light />
   </Page>,
@@ -61,8 +61,8 @@ export const pages: ReactNode[] = [
   /* 3 · About */
   <Page key="about" className="paper">
     <div className="pad col">
-      <p className="eyebrow">About us</p>
-      <h2>About Air Trendz</h2>
+      <p className="eyebrow">{c.pageCopy.about.eyebrow}</p>
+      <h2>{c.pageCopy.about.title}</h2>
       <p className="lead">{c.about}</p>
       <ul className="facts">
         {c.facts.map((f) => (
@@ -73,7 +73,7 @@ export const pages: ReactNode[] = [
         ))}
       </ul>
       <div className="strip">
-        <Photo src={c.images.hero} alt="Rows of outdoor AC units on a steel frame" pos="30% 62%" />
+        <Photo src={c.images.hero} alt={c.imageAlt.about} pos="30% 62%" />
       </div>
     </div>
     <Folio n={3} />
@@ -82,8 +82,8 @@ export const pages: ReactNode[] = [
   /* 4 · Services */
   <Page key="services" className="sand">
     <div className="pad col">
-      <p className="eyebrow">What we do</p>
-      <h2>Our services</h2>
+      <p className="eyebrow">{c.pageCopy.services.eyebrow}</p>
+      <h2>{c.pageCopy.services.title}</h2>
       <div className="svc">
         {c.services.map((s, i) => (
           <article key={s.name}>
@@ -105,11 +105,11 @@ export const pages: ReactNode[] = [
 
   /* 5 · Photo */
   <Page key="tech" className="dark">
-    <Photo src={c.images.services} alt="Technician fitting ductwork on a ceiling" pos="58% 40%" />
+    <Photo src={c.images.services} alt={c.imageAlt.expertSupport} pos="58% 40%" />
     <div className="veil-bottom" />
     <div className="caption">
-      <p className="eyebrow light">Expert technical support</p>
-      <p className="caption-text">Trained technicians who treat every site like their own.</p>
+      <p className="eyebrow light">{c.pageCopy.expertSupport.eyebrow}</p>
+      <p className="caption-text">{c.pageCopy.expertSupport.caption}</p>
     </div>
     <Folio n={5} light />
   </Page>,
@@ -117,12 +117,12 @@ export const pages: ReactNode[] = [
   /* 6 · Products */
   <Page key="products" className="navy">
     <div className="top-photo">
-      <Photo src={c.images.hero} alt="Outdoor AC units on a glass facade" pos="50% 38%" />
+      <Photo src={c.images.hero} alt={c.imageAlt.products} pos="50% 38%" />
       <div className="veil-top-photo" />
     </div>
     <div className="pad col tight">
-      <p className="eyebrow light">Systems we supply</p>
-      <h2>Products &amp; services</h2>
+      <p className="eyebrow light">{c.pageCopy.products.eyebrow}</p>
+      <h2>{c.pageCopy.products.title}</h2>
       <ol className="plist">
         {c.products.map((p, i) => (
           <li key={p.name}>
@@ -134,7 +134,7 @@ export const pages: ReactNode[] = [
           </li>
         ))}
       </ol>
-      <p className="also">Also available: {c.alsoSupplied.join(" · ")}</p>
+      <p className="also">{c.pageCopy.products.alsoLabel} {c.alsoSupplied.join(" · ")}</p>
     </div>
     <Folio n={6} light />
   </Page>,
@@ -142,8 +142,8 @@ export const pages: ReactNode[] = [
   /* 7 · Why us */
   <Page key="why" className="paper">
     <div className="pad col">
-      <p className="eyebrow">Why Air Trendz</p>
-      <h2>Why choose us</h2>
+      <p className="eyebrow">{c.pageCopy.why.eyebrow}</p>
+      <h2>{c.pageCopy.why.title}</h2>
       <ul className="why">
         {c.why.map((w) => (
           <li key={w.title}>
@@ -158,7 +158,7 @@ export const pages: ReactNode[] = [
         ))}
       </ul>
       <div className="strip">
-        <Photo src={c.images.about} alt="Rooftop AC installation in progress" pos="50% 60%" />
+        <Photo src={c.images.about} alt={c.imageAlt.why} pos="50% 60%" />
       </div>
     </div>
     <Folio n={7} />
@@ -166,13 +166,13 @@ export const pages: ReactNode[] = [
 
   /* 8 · Back cover */
   <Page key="contact" hard className="back">
-    <Photo src={c.images.hero} alt="" pos="50% 70%" className="faint" />
+    <Photo src={c.images.hero} alt={c.imageAlt.contactBackground} pos="50% 70%" className="faint" />
     <div className="veil-back" />
     <div className="pad col back-in">
-      <img src={c.images.logo} alt="Air Trendz ATPL logo" className="chip-logo" draggable={false} />
+      <img src={c.images.logo} alt={c.imageAlt.backLogo} className="chip-logo" draggable={false} />
       <div className="grow">
-        <p className="eyebrow light">Contact</p>
-        <h2>Get in touch</h2>
+        <p className="eyebrow light">{c.pageCopy.contact.eyebrow}</p>
+        <h2>{c.pageCopy.contact.title}</h2>
         <address>
           <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`}>
             <Icon name="phone" size={20} />
@@ -193,13 +193,13 @@ export const pages: ReactNode[] = [
         </address>
         <div className="contact-actions">
           <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`}>{c.contactActions.call}</a>
-          <a href={`https://wa.me/919580738738?text=${encodeURIComponent(c.contactActions.whatsappMessage)}`} target="_blank" rel="noreferrer">
+          <a href={`https://wa.me/${c.contact.phone.replace(/\D/g, "")}?text=${encodeURIComponent(c.contactActions.whatsappMessage)}`} target="_blank" rel="noreferrer">
             {c.contactActions.whatsapp}
           </a>
           <a href={`mailto:${c.contact.email}`}>{c.contactActions.email}</a>
         </div>
       </div>
-      <p className="copy">© {new Date().getFullYear()} {c.company}</p>
+      <p className="copy">{c.copyrightSymbol} {new Date().getFullYear()} {c.company}</p>
     </div>
   </Page>,
 ];
