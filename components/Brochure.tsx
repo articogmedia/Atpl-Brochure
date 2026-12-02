@@ -14,21 +14,23 @@ const RATIO = 0.72; // page width / height (portrait, close to A4)
 const TOTAL = pages.length;
 const SHOW_PDF = process.env.NEXT_PUBLIC_SHOW_PDF === "true";
 
-type Size = { w: number; h: number; portrait: boolean };
+type Size = { w: number; h: number; portrait: boolean; offsetY: number };
 
 function computeSize(): Size {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const portrait = vw < 820;
-  const chrome = portrait ? 110 : 96;
-  let h = Math.max(320, vh - chrome);
+  const chrome = portrait ? 130 : 120;
+  const toolbarHeight = portrait ? 43 : 57;
+  const offsetY = Math.round(chrome / 2 - toolbarHeight - 32);
+  let h = Math.max(160, vh - chrome);
   let w = h * RATIO;
-  const maxW = portrait ? vw - 28 : (vw - 120) / 2;
+  const maxW = portrait ? vw - 28 : vw >= 1100 ? (vw - 560) / 2 : (vw - 120) / 2;
   if (w > maxW) {
     w = maxW;
     h = w / RATIO;
   }
-  return { w: Math.round(w), h: Math.round(h), portrait };
+  return { w: Math.round(w), h: Math.round(h), portrait, offsetY };
 }
 
 export default function Brochure() {
@@ -37,6 +39,7 @@ export default function Brochure() {
   const [page, setPage] = useState(0);
   const [menu, setMenu] = useState(false);
   const [bookReady, setBookReady] = useState(false);
+  const [hasTurnedPage, setHasTurnedPage] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
 
   useEffect(() => {
@@ -108,6 +111,9 @@ export default function Brochure() {
   const last = TOTAL - 1;
   // A closed book sits on one side; slide it so the cover and back cover stay centred.
   const shift = !size || portrait ? 0 : page === 0 ? -size.w / 2 : page >= last ? size.w / 2 : 0;
+  const phoneLink = c.contact.phone.replace(/\s/g, "");
+  const whatsappNumber = c.contact.phone.replace(/\D/g, "");
+  const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(c.contactActions.whatsappMessage)}`;
 
   const label = (() => {
     if (portrait || page === 0 || page >= last) return `${page + 1}`;
@@ -118,13 +124,36 @@ export default function Brochure() {
   return (
     <div className="shell">
       <main className="stage">
+        <aside className="side-panel side-left" aria-label="Company introduction">
+          <p className="side-company">{c.company}</p>
+          <p className="side-tagline">
+            {c.tagline.map((word) => <span key={word}>{word}</span>)}
+          </p>
+          <p className="side-prompt">{c.exploreHint}</p>
+        </aside>
+        <aside className="side-panel side-right" aria-label="Contact Air Trendz">
+          <div className="side-contact-card">
+            <a href={`tel:${phoneLink}`} aria-label={c.contactActions.call} title={c.contactActions.call}>
+              <Icon name="phone" size={20} />
+            </a>
+            <a href={whatsappLink} target="_blank" rel="noreferrer" aria-label={c.contactActions.whatsapp} title={c.contactActions.whatsapp}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 11.6a8 8 0 0 1-11.6 7.1L4 20l1.3-4.2A8 8 0 1 1 20 11.6Z" />
+                <path d="M9 8.5c.2-.5.4-.5.7-.5h.5l.8 1.8-.6.7c.5 1 1.3 1.7 2.3 2.2l.7-.8 1.8.9c.2.1.3.2.3.4 0 .4-.2 1-.7 1.3-.5.3-1.1.5-2 .2-1-.3-2.2-.9-3.3-2.1s-1.8-2.5-2-3.2 0-1.4.3-1.8z" />
+              </svg>
+            </a>
+            <a href={`mailto:${c.contact.email}`} aria-label={c.contactActions.email} title={c.contactActions.email}>
+              <Icon name="mail" size={20} />
+            </a>
+          </div>
+        </aside>
         {size && (
           <div
             className="book-wrap"
             style={{
               width: portrait ? size.w : size.w * 2,
               height: size.h,
-              transform: `translateX(${shift}px)`,
+              transform: `translate(${shift}px, ${size.offsetY}px)`,
               visibility: bookReady ? "visible" : "hidden",
             }}
           >
@@ -134,9 +163,9 @@ export default function Brochure() {
               width={size.w}
               height={size.h}
               size="fixed"
-              minWidth={200}
+              minWidth={Math.min(200, size.w)}
               maxWidth={2000}
-              minHeight={280}
+              minHeight={Math.min(280, size.h)}
               maxHeight={2400}
               showCover={true}
               usePortrait={true}
@@ -152,6 +181,7 @@ export default function Brochure() {
               autoSize={false}
               onFlip={(e: { data: number }) => {
                 setPage(e.data);
+                if (e.data > 0) setHasTurnedPage(true);
               }}
               onInit={() => setBookReady(true)}
               className="flip"
@@ -159,6 +189,18 @@ export default function Brochure() {
             >
               {pages}
             </Book>
+          </div>
+        )}
+        {size && bookReady && page === 0 && !hasTurnedPage && (
+          <div
+            className="cover-hint"
+            style={{
+              left: `calc(50% + ${size.w / 2 + (portrait ? -100 : 12)}px)`,
+              top: `calc(50% + ${size.offsetY + (portrait ? size.h * 0.1 : 0)}px)`,
+            }}
+          >
+            <span className="hint-arrow" aria-hidden="true">←</span>
+            <span>{c.clickToOpen}</span>
           </div>
         )}
         {!bookReady && (

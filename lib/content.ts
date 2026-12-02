@@ -6,6 +6,8 @@ export const content = {
   since: "2009", // VERIFY: "incepted in 2009" per public company profile
   city: "Hyderabad, Telangana",
   tagline: ["Comfort.", "Efficiency.", "Reliability."],
+  exploreHint: "Turn the pages to explore.",
+  clickToOpen: "Click to open",
   heroLine: "Air conditioning & HVAC solutions for residential and commercial spaces.",
   loadingText: "Loading brochure",
   share: {
