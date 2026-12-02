@@ -59,11 +59,12 @@ export const pages: ReactNode[] = [
   </Page>,
 
   /* 3 · About */
-  <Page key="about" className="paper">
+  <Page key="about" className="paper about-page">
     <div className="pad col">
-      <p className="eyebrow">{c.pageCopy.about.eyebrow}</p>
+      {c.pageCopy.about.eyebrow && <p className="eyebrow">{c.pageCopy.about.eyebrow}</p>}
       <h2>{c.pageCopy.about.title}</h2>
       <p className="lead">{c.about}</p>
+      <p className="body about-experience">{c.aboutExperience}</p>
       <ul className="facts">
         {c.facts.map((f) => (
           <li key={f.k}>
@@ -80,9 +81,9 @@ export const pages: ReactNode[] = [
   </Page>,
 
   /* 4 · Services */
-  <Page key="services" className="sand">
+  <Page key="services" className="sand service-page">
     <div className="pad col">
-      <p className="eyebrow">{c.pageCopy.services.eyebrow}</p>
+      {c.pageCopy.services.eyebrow && <p className="eyebrow">{c.pageCopy.services.eyebrow}</p>}
       <h2>{c.pageCopy.services.title}</h2>
       <div className="svc">
         {c.services.map((s, i) => (
@@ -99,6 +100,9 @@ export const pages: ReactNode[] = [
           </article>
         ))}
       </div>
+      <a className="booking-cta" href={`https://wa.me/${c.contact.bookWhatsapp}`} target="_blank" rel="noreferrer">
+        {c.backCoverActions.bookAppointment}
+      </a>
     </div>
     <Folio n={4} />
   </Page>,
@@ -115,7 +119,7 @@ export const pages: ReactNode[] = [
   </Page>,
 
   /* 6 · Products */
-  <Page key="products" className="navy">
+  <Page key="products" className="navy products-page">
     <div className="top-photo">
       <Photo src={c.images.hero} alt={c.imageAlt.products} pos="50% 38%" />
       <div className="veil-top-photo" />
@@ -124,22 +128,22 @@ export const pages: ReactNode[] = [
       <p className="eyebrow light">{c.pageCopy.products.eyebrow}</p>
       <h2>{c.pageCopy.products.title}</h2>
       <ol className="plist">
-        {c.products.slice(0, 5).map((p, i) => (
+        {c.products.map((p, i) => (
           <li key={p.name}>
             <em>{String(i + 1).padStart(2, "0")}</em>
             <b>{p.name}</b>
           </li>
         ))}
       </ol>
-      <p className="also">{c.pageCopy.products.alsoLabel}</p>
+      <p className="also">{c.pageCopy.products.footer}</p>
     </div>
     <Folio n={6} light />
   </Page>,
 
   /* 7 · Why us */
-  <Page key="why" className="paper">
+  <Page key="why" className="paper why-page">
     <div className="pad col">
-      <p className="eyebrow">{c.pageCopy.why.eyebrow}</p>
+      {c.pageCopy.why.eyebrow && <p className="eyebrow">{c.pageCopy.why.eyebrow}</p>}
       <h2>{c.pageCopy.why.title}</h2>
       <ul className="why">
         {c.why.map((w) => (
@@ -168,7 +172,7 @@ export const pages: ReactNode[] = [
     <div className="pad col back-in">
       <img src={c.images.logo} alt={c.imageAlt.backLogo} className="chip-logo" draggable={false} />
       <div className="grow">
-        <p className="eyebrow light">{c.pageCopy.contact.eyebrow}</p>
+        {c.pageCopy.contact.eyebrow && <p className="eyebrow light">{c.pageCopy.contact.eyebrow}</p>}
         <h2>{c.pageCopy.contact.title}</h2>
         <address>
           <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`}>
@@ -189,16 +193,18 @@ export const pages: ReactNode[] = [
           </span>
         </address>
         <div className="contact-actions">
-          <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`}>{c.contactActions.call}</a>
-          <a href={`https://wa.me/${c.contact.whatsapp}?text=${encodeURIComponent(c.contactActions.whatsappMessage)}`} target="_blank" rel="noreferrer">
-            {c.contactActions.whatsapp}
+          <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`}>{c.backCoverActions.callNow}</a>
+          <a href={`https://wa.me/${c.contact.chatWhatsapp}`} target="_blank" rel="noreferrer">
+            {c.backCoverActions.chatWithUs}
           </a>
-          <a href={`mailto:${c.contact.email}`}>{c.contactActions.email}</a>
+          <a href={`https://wa.me/${c.contact.bookWhatsapp}`} target="_blank" rel="noreferrer">
+            {c.backCoverActions.bookAppointment}
+          </a>
+          <a href={`mailto:${c.contact.email}`}>{c.backCoverActions.emailUs}</a>
         </div>
       </div>
       <div className="back-footer">
         <p className="disclaimer">{c.contact.disclaimer}</p>
-        <p className="copy">{c.copyrightSymbol} {new Date().getFullYear()} {c.company}</p>
       </div>
     </div>
   </Page>,

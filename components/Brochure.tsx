@@ -13,9 +13,8 @@ const SHOW_PDF = process.env.NEXT_PUBLIC_SHOW_PDF === "true";
 
 type Size = { w: number; h: number; portrait: boolean; offsetY: number };
 type Section = { label: string; index: number };
-type ContactDetails = { phone: string; whatsapp: string; email: string };
+type ContactDetails = { phone: string; chatWhatsapp: string; email: string };
 type BrochureCopy = {
-  company: string;
   tagline: string[];
   exploreHint: string;
   clickToOpen: string;
@@ -24,7 +23,7 @@ type BrochureCopy = {
   downloadPdf: string;
   downloadPdfPath: string;
   share: { label: string; copied: string; copyError: string };
-  contactActions: { call: string; whatsapp: string; email: string; whatsappMessage: string };
+  contactActions: { call: string; whatsapp: string; email: string };
   metadata: { title: string };
   controls: {
     previousPage: string;
@@ -145,8 +144,8 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   // A closed book sits on one side; slide it so the cover and back cover stay centred.
   const shift = !size || portrait ? 0 : page === 0 ? -size.w / 2 : page >= last ? size.w / 2 : 0;
   const phoneLink = contact.phone.replace(/\s/g, "");
-  const whatsappNumber = contact.whatsapp.replace(/\D/g, "");
-  const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(content.contactActions.whatsappMessage)}`;
+  const whatsappNumber = contact.chatWhatsapp.replace(/\D/g, "");
+  const whatsappLink = `https://wa.me/${whatsappNumber}`;
   const shellStyle: CSSProperties & {
     "--brochure-background-image": string;
     "--brochure-watermark-image": string;
@@ -165,7 +164,6 @@ export default function Brochure({ slug, pages, sections, contact, content, back
     <div className="shell" data-brochure={slug} style={shellStyle}>
       <main className="stage">
         <aside className="side-panel side-left" aria-label={content.controls.companyIntroduction}>
-          <p className="side-company">{content.company}</p>
           <p className="side-tagline">
             {content.tagline.map((word) => <span key={word}>{word}</span>)}
           </p>
