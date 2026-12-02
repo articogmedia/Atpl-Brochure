@@ -2,7 +2,8 @@ export const content = {
   company: "Air Trendz Private Limited",
   short: "ATPL",
   city: "Hyderabad, Telangana",
-  tagline: ["Stay Cool,", "Stay Comfortable!"],
+  tagline: ["Air Trendz Private Limited", "AC Service | Repair | Installation"],
+  coverHeadline: ["Stay Cool,", "Stay Comfortable!"],
   exploreHint: "Turn the pages to explore.",
   notFound: {
     title: "Brochure not found",
@@ -19,7 +20,7 @@ export const content = {
     mobileTurnHint: "Swipe the page to turn",
     page: "Page",
     of: "of",
-    companyIntroduction: "Stay Cool, Stay Comfortable!",
+    companyIntroduction: "Air Trendz Private Limited",
     contactPanel: "Contact Us",
   },
   pageCopy: {

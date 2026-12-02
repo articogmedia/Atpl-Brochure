@@ -34,7 +34,7 @@ export const pages: ReactNode[] = [
       <div>
         <p className="eyebrow light">{c.pageCopy.cover.eyebrow}</p>
         <h1>
-          {c.tagline.map((t) => (
+          {c.coverHeadline.map((t) => (
             <span key={t}>{t}</span>
           ))}
         </h1>
