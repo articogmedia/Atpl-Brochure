@@ -8,8 +8,12 @@ export const content = {
   exploreHint: "Turn the pages to explore.",
   clickToOpen: "Click to open",
   copyrightSymbol: "©",
+  notFound: {
+    title: "Brochure not found",
+    message: "The brochure you are looking for is unavailable or has moved.",
+    backToHome: "Back to the brochure",
+  },
   controls: {
-    allBrochures: "All brochures",
     previousPage: "Previous page",
     nextPage: "Next page",
     fullscreen: "Fullscreen",

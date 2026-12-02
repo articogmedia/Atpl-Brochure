@@ -27,7 +27,6 @@ type BrochureCopy = {
   contactActions: { call: string; whatsapp: string; email: string; whatsappMessage: string };
   metadata: { title: string };
   controls: {
-    allBrochures: string;
     previousPage: string;
     nextPage: string;
     fullscreen: string;
@@ -256,7 +255,6 @@ export default function Brochure({ slug, pages, sections, contact, content, back
       </main>
 
       <footer className="controls">
-        <a className="all-brochures" href="/">{content.controls.allBrochures}</a>
         <button className="control-icon" onClick={prev} disabled={page === 0} aria-label={content.controls.previousPage} title={content.controls.previousPage}>
           <Icon name="prev" />
         </button>
