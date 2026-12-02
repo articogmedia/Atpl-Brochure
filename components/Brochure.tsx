@@ -17,7 +17,6 @@ type ContactDetails = { phone: string; chatWhatsapp: string; email: string };
 type BrochureCopy = {
   tagline: string[];
   exploreHint: string;
-  clickToOpen: string;
   heroLine: string;
   loadingText: string;
   downloadPdf: string;
@@ -29,6 +28,10 @@ type BrochureCopy = {
     previousPage: string;
     nextPage: string;
     fullscreen: string;
+    fullscreenTooltip: string;
+    jumpToPage: string;
+    desktopTurnHint: string;
+    mobileTurnHint: string;
     page: string;
     of: string;
     companyIntroduction: string;
@@ -52,7 +55,7 @@ function computeSize(): Size {
   const vh = window.innerHeight;
   const portrait = vw < 820;
   const chrome = portrait ? 130 : 120;
-  const toolbarHeight = portrait ? 43 : 57;
+  const toolbarHeight = portrait ? 76 : 72;
   const offsetY = Math.round(chrome / 2 - toolbarHeight - 32);
   let h = Math.max(160, vh - chrome);
   let w = h * RATIO;
@@ -66,18 +69,23 @@ function computeSize(): Size {
 
 export default function Brochure({ slug, pages, sections, contact, content, backgroundImage, watermarkImage, logoImage, logoAlt }: BrochureProps) {
   const book = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const countRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
   const [size, setSize] = useState<Size | null>(null);
   const [page, setPage] = useState(0);
   const [menu, setMenu] = useState(false);
   const [bookReady, setBookReady] = useState(false);
   const [hasTurnedPage, setHasTurnedPage] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
+  const [menuAnchor, setMenuAnchor] = useState<{ left: number; bottom: number } | null>(null);
   const total = pages.length;
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
     const onResize = () => {
       setBookReady(false);
+      setMenu(false);
       clearTimeout(t);
       t = setTimeout(() => setSize(computeSize()), 180);
     };
@@ -95,6 +103,23 @@ export default function Brochure({ slug, pages, sections, contact, content, back
     book.current?.pageFlip().flip(i);
     setMenu(false);
   }, []);
+  const toggleMenu = () => {
+    if (!menu) {
+      const countBounds = countRef.current?.getBoundingClientRect();
+      const dockBounds = dockRef.current?.getBoundingClientRect();
+      if (countBounds && dockBounds) {
+        const menuWidth = portrait ? 200 : 220;
+        const minCenter = menuWidth / 2 + 8;
+        const maxCenter = Math.max(minCenter, window.innerWidth - minCenter);
+        const center = Math.min(maxCenter, Math.max(minCenter, countBounds.left + countBounds.width / 2));
+        setMenuAnchor({
+          left: center - dockBounds.left,
+          bottom: dockBounds.bottom - countBounds.top + 8,
+        });
+      }
+    }
+    setMenu((isOpen) => !isOpen);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -105,6 +130,25 @@ export default function Brochure({ slug, pages, sections, contact, content, back
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [next, prev]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !countRef.current?.contains(event.target) &&
+        !menuRef.current?.contains(event.target)
+      ) setMenu(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [menu]);
+
+  useEffect(() => {
+    if (!shareStatus) return;
+    const timeout = window.setTimeout(() => setShareStatus(""), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [shareStatus]);
 
   const fullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -159,6 +203,8 @@ export default function Brochure({ slug, pages, sections, contact, content, back
     const left = page % 2 === 1 ? page : page - 1;
     return `${left + 1}-${left + 2}`;
   })();
+  const activeSection = [...sections].reverse().find((section) => page >= section.index)?.index ?? 0;
+  const progress = Math.min(100, ((page + 1) / total) * 100);
 
   return (
     <div className="shell" data-brochure={slug} style={shellStyle}>
@@ -229,18 +275,6 @@ export default function Brochure({ slug, pages, sections, contact, content, back
             </Book>
           </div>
         )}
-        {size && bookReady && page === 0 && !hasTurnedPage && (
-          <div
-            className="cover-hint"
-            style={{
-              left: `calc(50% + ${size.w / 2 + (portrait ? -100 : 12)}px)`,
-              top: `calc(50% + ${size.offsetY + (portrait ? size.h * 0.1 : 0)}px)`,
-            }}
-          >
-            <span className="hint-arrow" aria-hidden="true">←</span>
-            <span>{content.clickToOpen}</span>
-          </div>
-        )}
         {!bookReady && (
           <div className="loading" role="status">
             <div className="loading-mark">
@@ -252,47 +286,88 @@ export default function Brochure({ slug, pages, sections, contact, content, back
         )}
       </main>
 
-      <footer className="controls">
-        <button className="control-icon" onClick={prev} disabled={page === 0} aria-label={content.controls.previousPage} title={content.controls.previousPage}>
-          <Icon name="prev" />
-        </button>
-        <div className="count">
-          <button className="count-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
-            <span>{content.controls.page} {label} {content.controls.of} {total}</span>
-          </button>
-          {menu && (
-            <ul className="menu" role="menu">
-              {sections.map((section) => (
-                <li key={section.label} role="none">
-                  <button role="menuitem" onClick={() => jump(section.index)}>
-                    <span>{section.label}</span>
-                    <span>{section.index + 1}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+      <div className="control-dock" ref={dockRef}>
+        {shareStatus && <span className="share-feedback" role="status">{shareStatus}</span>}
+        <footer className={`controls${SHOW_PDF ? " controls-with-pdf" : ""}`}>
+          <span className="control-tooltip" data-tooltip={content.controls.previousPage}>
+            <button className="control-icon control-prev" onClick={prev} disabled={page === 0} aria-label={content.controls.previousPage}>
+              <Icon name="prev" />
+            </button>
+          </span>
+          <div className="count control-tooltip" data-tooltip={content.controls.jumpToPage} ref={countRef}>
+            <button
+              className="count-btn"
+              onClick={toggleMenu}
+              aria-label={`${content.controls.jumpToPage}. ${content.controls.page} ${label} ${content.controls.of} ${total}`}
+              aria-expanded={menu}
+              aria-haspopup="menu"
+              aria-controls="page-menu"
+            >
+              <span className="page-indicator">
+                <strong>{label}</strong>
+                <span className="page-total">/ {total}</span>
+                <svg className="page-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m6 15 6-6 6 6" />
+                </svg>
+              </span>
+              <span className="page-progress" aria-hidden="true">
+                <span style={{ width: `${progress}%` }} />
+              </span>
+            </button>
+          </div>
+          <span className="control-tooltip" data-tooltip={content.controls.nextPage}>
+            <button className="next-btn" onClick={next} disabled={page >= last} aria-label={content.controls.nextPage}>
+              <Icon name="next" />
+            </button>
+          </span>
+          <span className="control-divider" aria-hidden="true" />
+          {SHOW_PDF && (
+            <span className="control-tooltip" data-tooltip={content.downloadPdf}>
+              <a className="control-icon" href={content.downloadPdfPath} download aria-label={content.downloadPdf}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
+                  <path d="M5 17v4h14v-4" />
+                </svg>
+              </a>
+            </span>
           )}
-        </div>
-        <button className="next-btn" onClick={next} disabled={page >= last} aria-label={content.controls.nextPage} title={content.controls.nextPage}>
-          <Icon name="next" />
-        </button>
-        <span className="control-divider" aria-hidden="true" />
-        {SHOW_PDF && (
-          <a className="control-icon" href={content.downloadPdfPath} download aria-label={content.downloadPdf} title={content.downloadPdf}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
-              <path d="M5 17v4h14v-4" />
-            </svg>
-          </a>
+          <span className="control-tooltip" data-tooltip={content.share.label}>
+            <button className="control-icon" onClick={share} aria-label={content.share.label}>
+              <Icon name="share" size={20} />
+            </button>
+          </span>
+          <span className="control-tooltip" data-tooltip={content.controls.fullscreenTooltip}>
+            <button className="control-icon" onClick={fullscreen} aria-label={content.controls.fullscreen}>
+              <Icon name="expand" size={20} />
+            </button>
+          </span>
+        </footer>
+        {menu && (
+          <ul
+            className="menu"
+            id="page-menu"
+            role="menu"
+            ref={menuRef}
+            style={menuAnchor ? { left: `${menuAnchor.left}px`, bottom: `${menuAnchor.bottom}px` } : undefined}
+          >
+            {sections.map((section) => (
+              <li key={section.label} role="none">
+                <button
+                  role="menuitem"
+                  aria-current={section.index === activeSection ? "page" : undefined}
+                  onClick={() => jump(section.index)}
+                >
+                  <span>{section.label}</span>
+                  <span>{section.index + 1}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
-        <button className="control-icon" onClick={share} aria-label={content.share.label} title={content.share.label}>
-          <Icon name="share" size={20} />
-        </button>
-        <button className="control-icon" onClick={fullscreen} aria-label={content.controls.fullscreen} title={content.controls.fullscreen}>
-          <Icon name="expand" size={20} />
-        </button>
-        <span className="sr-only" aria-live="polite">{shareStatus}</span>
-      </footer>
+        {page === 0 && !hasTurnedPage && (
+          <p className="turn-hint">{portrait ? content.controls.mobileTurnHint : content.controls.desktopTurnHint}</p>
+        )}
+      </div>
     </div>
   );
 }
