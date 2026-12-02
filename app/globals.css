@@ -214,16 +214,18 @@ h2 { font-size: 8cqw; margin-bottom: 4cqw; }
 /* Back cover */
 .veil-back { position: absolute; inset: 0; background: linear-gradient(180deg, var(--navy-deep) 8%, var(--cover-fade-mid) 60%, var(--cover-fade-strong)); }
 .back-in { justify-content: space-between; padding-bottom: 7cqw; }
-.back .grow { margin-top: 14cqw; }
-.back h2 { margin-bottom: 6cqw; font-size: 9cqw; }
-address { font-style: normal; display: grid; gap: 4.2cqw; font-size: 3.9cqw; }
-address a, address span { display: flex; align-items: center; gap: 3cqw; text-decoration: none; width: fit-content; word-break: break-word; }
+.back .grow { margin-top: 5cqw; }
+.back h2 { margin-bottom: 3cqw; font-size: 8cqw; }
+.back address { font-style: normal; display: grid; gap: 2cqw; font-size: 3.2cqw; }
+.back address a, .back address span { display: flex; align-items: center; gap: 2cqw; text-decoration: none; width: fit-content; word-break: break-word; }
 address a:hover { color: var(--amber); }
 address svg { flex: none; width: 5cqw; height: 5cqw; color: var(--amber); }
-.contact-actions { display: flex; flex-wrap: wrap; gap: 1.6cqw; margin-top: 5cqw; }
-.contact-actions a { display: inline-flex; align-items: center; justify-content: center; padding: 1.7cqw 2.6cqw; border-radius: 999px; background: var(--amber); color: var(--navy-deep); font-size: 3.1cqw; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.back .contact-actions { display: flex; flex-wrap: wrap; gap: 1.2cqw; margin-top: 3cqw; }
+.back .contact-actions a { display: inline-flex; align-items: center; justify-content: center; padding: 1.2cqw 2cqw; border-radius: 999px; background: var(--amber); color: var(--navy-deep); font-size: 2.8cqw; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .contact-actions a:hover { background: var(--amber-hover); }
-.copy { font-size: 2.7cqw; color: var(--white-60); border-top: 1px solid var(--white-18); padding-top: 2.6cqw; }
+.back-footer { display: grid; gap: 1cqw; }
+.disclaimer { color: var(--white-60); font-size: 2.4cqw; line-height: 1.25; }
+.copy { font-size: 2.4cqw; color: var(--white-60); border-top: 1px solid var(--white-18); padding-top: 1.5cqw; }
 
 /* ───────── Brochure selector ───────── */
 .catalog-screen, .not-found-screen { position: relative; isolation: isolate; color: var(--catalog-text); background: var(--catalog-navy); }

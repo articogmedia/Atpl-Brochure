@@ -124,17 +124,14 @@ export const pages: ReactNode[] = [
       <p className="eyebrow light">{c.pageCopy.products.eyebrow}</p>
       <h2>{c.pageCopy.products.title}</h2>
       <ol className="plist">
-        {c.products.map((p, i) => (
+        {c.products.slice(0, 5).map((p, i) => (
           <li key={p.name}>
             <em>{String(i + 1).padStart(2, "0")}</em>
-            <div>
-              <b>{p.name}</b>
-              <span>{p.text}</span>
-            </div>
+            <b>{p.name}</b>
           </li>
         ))}
       </ol>
-      <p className="also">{c.pageCopy.products.alsoLabel} {c.alsoSupplied.join(" · ")}</p>
+      <p className="also">{c.pageCopy.products.alsoLabel}</p>
     </div>
     <Folio n={6} light />
   </Page>,
@@ -193,13 +190,16 @@ export const pages: ReactNode[] = [
         </address>
         <div className="contact-actions">
           <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`}>{c.contactActions.call}</a>
-          <a href={`https://wa.me/${c.contact.phone.replace(/\D/g, "")}?text=${encodeURIComponent(c.contactActions.whatsappMessage)}`} target="_blank" rel="noreferrer">
+          <a href={`https://wa.me/${c.contact.whatsapp}?text=${encodeURIComponent(c.contactActions.whatsappMessage)}`} target="_blank" rel="noreferrer">
             {c.contactActions.whatsapp}
           </a>
           <a href={`mailto:${c.contact.email}`}>{c.contactActions.email}</a>
         </div>
       </div>
-      <p className="copy">{c.copyrightSymbol} {new Date().getFullYear()} {c.company}</p>
+      <div className="back-footer">
+        <p className="disclaimer">{c.contact.disclaimer}</p>
+        <p className="copy">{c.copyrightSymbol} {new Date().getFullYear()} {c.company}</p>
+      </div>
     </div>
   </Page>,
 ];

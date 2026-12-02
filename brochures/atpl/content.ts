@@ -3,7 +3,6 @@
 export const content = {
   company: "Air Trendz Private Limited",
   short: "ATPL",
-  since: "2009", // VERIFY: "incepted in 2009" per public company profile
   city: "Hyderabad, Telangana",
   tagline: ["Comfort.", "Efficiency.", "Reliability."],
   exploreHint: "Turn the pages to explore.",
@@ -40,7 +39,7 @@ export const content = {
     products: {
       eyebrow: "Systems we supply",
       title: "Products & services",
-      alsoLabel: "Also available:",
+      alsoLabel: "and more",
     },
     why: { eyebrow: "Why Air Trendz", title: "Why choose us" },
     contact: { eyebrow: "Contact", title: "Get in touch" },
@@ -88,7 +87,7 @@ export const content = {
   about:
     "Air Trendz provides air conditioning and HVAC solutions designed to deliver comfort, efficiency and reliable performance for residential and commercial spaces.",
   facts: [
-    { k: "Since 2009", v: "Serving Hyderabad" },
+    { k: "10+ years of experience", v: "Serving Hyderabad" },
     { k: "Homes & businesses", v: "Residential and commercial spaces" },
     { k: "One team", v: "Supply, installation and service" },
   ],
@@ -98,13 +97,18 @@ export const content = {
     { icon: "repair", name: "Repair", text: "Expert troubleshooting and repair services to get you cooling again quickly." },
   ],
   products: [
-    { name: "Split Air Conditioners", text: "Efficient cooling for homes, offices and shops." },
-    { name: "Cassette Air Conditioners", text: "Ceiling-mounted units with even, draught-free airflow." },
-    { name: "VRF / VRV Systems", text: "Multi-zone central cooling for larger buildings." },
-    { name: "Ductable AC Systems", text: "Concealed units with ducted air distribution." },
-    { name: "HVAC Installation & Maintenance", text: "Project support from layout to long-term service." },
+    { name: "Split AC" },
+    { name: "VRF System" },
+    { name: "DX System" },
+    { name: "Ventilation System" },
+    { name: "Air Handling Unit" },
+    { name: "VRV Systems" },
+    { name: "Cassette Air Conditioners" },
+    { name: "Inverter Type Air Conditioners" },
+    { name: "Kitchen Ventilation Systems" },
+    { name: "Ductable Units" },
   ],
-  alsoSupplied: ["Air handling units", "Ventilation systems"], // VERIFY: listed on public profile
+  // TODO verify with ATPL that the first five are the best items to feature on the page.
   why: [
     { title: "Complete HVAC Solutions", text: "Equipment, installation and service from one partner." },
     { title: "Professional Installation", text: "Neat, careful work by trained technicians." },
@@ -114,9 +118,11 @@ export const content = {
   ],
   contact: {
     phone: "+91 9580738738",
+    whatsapp: "919100088566",
     email: "Chakrapani@airtrendz.co.in",
     website: "www.airtrendz.co.in",
-    address: "Sanjeeva Reddy Nagar, Hyderabad, Telangana – 500038",
+    address: "1st Floor, 7-1-277/366, Sanjeeva Reddy Nagar, B.K. Guda, Hyderabad, Telangana - 500038",
+    disclaimer: "Air Trendz Private Limited is an independent HVAC sales, installation and service company based in Hyderabad. We are not affiliated with or endorsed by any air conditioning manufacturer, nor do we represent one. Brand names and trademarks belong to their respective owners.",
   },
   // Replace the files in /public/images with real ones (same names) — see README.
   images: {
