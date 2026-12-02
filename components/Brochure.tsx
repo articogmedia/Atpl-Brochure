@@ -3,7 +3,7 @@
 import HTMLFlipBook from "react-pageflip";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { content as c } from "@/lib/content";
-import { pages, sections } from "./Pages";
+import { pagePreviews, pages, sections } from "./Pages";
 import Icon from "./Icon";
 
 // react-pageflip's TypeScript props are very strict; the runtime accepts what we pass.
@@ -36,10 +36,13 @@ export default function Brochure() {
   const [page, setPage] = useState(0);
   const [touched, setTouched] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [bookReady, setBookReady] = useState(false);
+  const [shareStatus, setShareStatus] = useState("");
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
     const onResize = () => {
+      setBookReady(false);
       clearTimeout(t);
       t = setTimeout(() => setSize(computeSize()), 180);
     };
@@ -73,6 +76,34 @@ export default function Brochure() {
     else document.documentElement.requestFullscreen?.();
   };
 
+  const copyLink = async () => {
+    if (!navigator.clipboard?.writeText) {
+      setShareStatus(c.share.copyError);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShareStatus(c.share.copied);
+    } catch (error) {
+      console.error("Unable to copy the brochure link.", error);
+      setShareStatus(c.share.copyError);
+    }
+  };
+
+  const share = async () => {
+    setShareStatus("");
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: c.metadata.title, text: c.heroLine, url: window.location.href });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.warn("Web Share failed; falling back to copying the link.", error);
+      }
+    }
+    await copyLink();
+  };
+
   const portrait = size?.portrait ?? false;
   const last = TOTAL - 1;
   // A closed book sits on one side; slide it so the cover and back cover stay centred.
@@ -95,6 +126,9 @@ export default function Brochure() {
             </button>
           ))}
         </nav>
+        <a className="download-btn" href="/atpl-brochure.pdf" download>
+          {c.downloadPdf}
+        </a>
         <span className="bar-title">Online brochure</span>
       </header>
 
@@ -102,7 +136,12 @@ export default function Brochure() {
         {size && (
           <div
             className="book-wrap"
-            style={{ width: portrait ? size.w : size.w * 2, height: size.h, transform: `translateX(${shift}px)` }}
+            style={{
+              width: portrait ? size.w : size.w * 2,
+              height: size.h,
+              transform: `translateX(${shift}px)`,
+              visibility: bookReady ? "visible" : "hidden",
+            }}
           >
             <Book
               key={`${size.w}x${size.h}`}
@@ -130,11 +169,21 @@ export default function Brochure() {
                 setPage(e.data);
                 setTouched(true);
               }}
+              onInit={() => setBookReady(true)}
               className="flip"
               style={{}}
             >
               {pages}
             </Book>
+          </div>
+        )}
+        {!bookReady && (
+          <div className="loading" role="status">
+            <div className="loading-mark">
+              <img src={c.images.logo} alt="Air Trendz ATPL logo" />
+              <span className="spinner" aria-hidden="true" />
+            </div>
+            <span className="sr-only">{c.loadingText}</span>
           </div>
         )}
       </main>
@@ -152,10 +201,13 @@ export default function Brochure() {
           </button>
           {menu && (
             <ul className="menu" role="menu">
-              {sections.map((s) => (
-                <li key={s.label} role="none">
-                  <button role="menuitem" onClick={() => jump(s.index)}>
-                    {s.label}
+              {pagePreviews.map((preview) => (
+                <li key={preview.name} role="none">
+                  <button role="menuitem" onClick={() => jump(preview.index)}>
+                    <span className="page-thumb">
+                      <img src={preview.image} alt="" />
+                    </span>
+                    <span className="page-thumb-label">{preview.name}</span>
                   </button>
                 </li>
               ))}
@@ -168,6 +220,11 @@ export default function Brochure() {
         <button className="round ghost" onClick={fullscreen} aria-label="Toggle full screen">
           <Icon name="expand" size={20} />
         </button>
+        <button className="share-btn" onClick={share} aria-label={c.share.label} title={c.share.label}>
+          <Icon name="share" size={19} />
+          <span>{c.share.label}</span>
+        </button>
+        <span className="share-status" aria-live="polite">{shareStatus}</span>
         {!touched && <p className="hint">{portrait ? "Swipe the page to turn" : "Drag a page corner or use the arrow keys"}</p>}
       </footer>
     </div>

@@ -169,7 +169,7 @@ export const pages: ReactNode[] = [
     <Photo src={c.images.hero} alt="" pos="50% 70%" className="faint" />
     <div className="veil-back" />
     <div className="pad col back-in">
-      <img src={c.images.logo} alt="" className="chip-logo" draggable={false} />
+      <img src={c.images.logo} alt="Air Trendz ATPL logo" className="chip-logo" draggable={false} />
       <div className="grow">
         <p className="eyebrow light">Contact</p>
         <h2>Get in touch</h2>
@@ -191,17 +191,19 @@ export const pages: ReactNode[] = [
             {c.contact.address}
           </span>
         </address>
+        <div className="contact-actions">
+          <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`}>{c.contactActions.call}</a>
+          <a href={`https://wa.me/919580738738?text=${encodeURIComponent(c.contactActions.whatsappMessage)}`} target="_blank" rel="noreferrer">
+            {c.contactActions.whatsapp}
+          </a>
+          <a href={`mailto:${c.contact.email}`}>{c.contactActions.email}</a>
+        </div>
       </div>
       <p className="copy">© {new Date().getFullYear()} {c.company}</p>
     </div>
   </Page>,
 ];
 
-export const sections = [
-  { label: "Cover", index: 0 },
-  { label: "About", index: 1 },
-  { label: "Services", index: 3 },
-  { label: "Products", index: 5 },
-  { label: "Why us", index: 6 },
-  { label: "Contact", index: 7 },
-];
+export const sections = c.sections;
+const previewImages = [c.images.hero, c.images.about, c.images.hero, c.images.hero, c.images.services, c.images.hero, c.images.about, c.images.hero];
+export const pagePreviews = c.pageNames.map((name, index) => ({ name, index, image: previewImages[index] }));

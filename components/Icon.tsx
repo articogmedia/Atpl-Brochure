@@ -11,6 +11,7 @@ const paths: Record<string, string[]> = {
   next: ["M9 5l7 7-7 7"],
   expand: ["M4 9V4h5", "M20 9V4h-5", "M4 15v5h5", "M20 15v5h-5"],
   menu: ["M4 7h16", "M4 12h16", "M4 17h16"],
+  share: ["M12 16V4", "M7 9l5-5 5 5", "M5 13v6h14v-6"],
 };
 
 export default function Icon({ name, size = 24 }: { name: keyof typeof paths | string; size?: number }) {

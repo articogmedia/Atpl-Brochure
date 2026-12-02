@@ -7,6 +7,33 @@ export const content = {
   city: "Hyderabad, Telangana",
   tagline: ["Comfort.", "Efficiency.", "Reliability."],
   heroLine: "Air conditioning & HVAC solutions for residential and commercial spaces.",
+  loadingText: "Loading brochure",
+  share: {
+    label: "Share",
+    copied: "Brochure link copied",
+    copyError: "Unable to copy the brochure link",
+  },
+  downloadPdf: "Download PDF",
+  pageNames: ["Cover", "Our work", "About us", "Services", "Expert support", "Products", "Why choose us", "Contact"],
+  sections: [
+    { label: "Cover", index: 0 },
+    { label: "About", index: 2 },
+    { label: "Services", index: 3 },
+    { label: "Products", index: 5 },
+    { label: "Why us", index: 6 },
+    { label: "Contact", index: 7 },
+  ],
+  contactActions: {
+    call: "Call us",
+    whatsapp: "WhatsApp",
+    email: "Email us",
+    whatsappMessage: "Hello, I would like to know more about your air conditioning and HVAC services.",
+  },
+  metadata: {
+    title: "Air Trendz Private Limited | AC & HVAC Solutions, Hyderabad",
+    description: "Installation, maintenance and repair of air conditioning and HVAC systems in Hyderabad. View our online brochure.",
+    imageAlt: "Air conditioning units installed on a modern commercial building",
+  },
   about:
     "Air Trendz provides air conditioning and HVAC solutions designed to deliver comfort, efficiency and reliable performance for residential and commercial spaces.",
   facts: [
