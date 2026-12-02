@@ -3,7 +3,7 @@
 import HTMLFlipBook from "react-pageflip";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { content as c } from "@/lib/content";
-import { pagePreviews, pages, sections } from "./Pages";
+import { pages, sections } from "./Pages";
 import Icon from "./Icon";
 
 // react-pageflip's TypeScript props are very strict; the runtime accepts what we pass.
@@ -12,6 +12,7 @@ const Book = HTMLFlipBook as unknown as React.ComponentType<any>;
 
 const RATIO = 0.72; // page width / height (portrait, close to A4)
 const TOTAL = pages.length;
+const SHOW_PDF = process.env.NEXT_PUBLIC_SHOW_PDF === "true";
 
 type Size = { w: number; h: number; portrait: boolean };
 
@@ -19,7 +20,7 @@ function computeSize(): Size {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const portrait = vw < 820;
-  const chrome = portrait ? 150 : 176; // header + controls + breathing room
+  const chrome = portrait ? 110 : 96;
   let h = Math.max(320, vh - chrome);
   let w = h * RATIO;
   const maxW = portrait ? vw - 28 : (vw - 120) / 2;
@@ -34,7 +35,6 @@ export default function Brochure() {
   const book = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [size, setSize] = useState<Size | null>(null);
   const [page, setPage] = useState(0);
-  const [touched, setTouched] = useState(false);
   const [menu, setMenu] = useState(false);
   const [bookReady, setBookReady] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
@@ -112,26 +112,11 @@ export default function Brochure() {
   const label = (() => {
     if (portrait || page === 0 || page >= last) return `${page + 1}`;
     const left = page % 2 === 1 ? page : page - 1;
-    return `${left + 1}–${left + 2}`;
+    return `${left + 1}-${left + 2}`;
   })();
 
   return (
     <div className="shell">
-      <header className="bar">
-        <img src={c.images.logo} alt="Air Trendz ATPL logo" className="logo" />
-        <nav aria-label="Brochure sections" className="bar-nav">
-          {sections.slice(1).map((s) => (
-            <button key={s.label} onClick={() => jump(s.index)}>
-              {s.label}
-            </button>
-          ))}
-        </nav>
-        <a className="download-btn" href="/atpl-brochure.pdf" download>
-          {c.downloadPdf}
-        </a>
-        <span className="bar-title">Online brochure</span>
-      </header>
-
       <main className="stage">
         {size && (
           <div
@@ -167,7 +152,6 @@ export default function Brochure() {
               autoSize={false}
               onFlip={(e: { data: number }) => {
                 setPage(e.data);
-                setTouched(true);
               }}
               onInit={() => setBookReady(true)}
               className="flip"
@@ -179,53 +163,52 @@ export default function Brochure() {
         )}
         {!bookReady && (
           <div className="loading" role="status">
-            <div className="loading-mark">
-              <img src={c.images.logo} alt="Air Trendz ATPL logo" />
-              <span className="spinner" aria-hidden="true" />
-            </div>
+            <span className="spinner" aria-hidden="true" />
             <span className="sr-only">{c.loadingText}</span>
           </div>
         )}
       </main>
 
       <footer className="controls">
-        <button className="round" onClick={prev} disabled={page === 0} aria-label="Previous page">
+        <button className="control-icon" onClick={prev} disabled={page === 0} aria-label="Previous page" title="Previous page">
           <Icon name="prev" />
         </button>
         <div className="count">
           <button className="count-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
-            <span>
-              Page {label} <small>of {TOTAL}</small>
-            </span>
-            <Icon name="menu" size={18} />
+            <span>Page {label} of {TOTAL}</span>
           </button>
           {menu && (
             <ul className="menu" role="menu">
-              {pagePreviews.map((preview) => (
-                <li key={preview.name} role="none">
-                  <button role="menuitem" onClick={() => jump(preview.index)}>
-                    <span className="page-thumb">
-                      <img src={preview.image} alt="" />
-                    </span>
-                    <span className="page-thumb-label">{preview.name}</span>
+              {sections.map((section) => (
+                <li key={section.label} role="none">
+                  <button role="menuitem" onClick={() => jump(section.index)}>
+                    <span>{section.label}</span>
+                    <span>{section.index + 1}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
         </div>
-        <button className="round" onClick={next} disabled={page >= last} aria-label="Next page">
+        <button className="next-btn" onClick={next} disabled={page >= last} aria-label="Next page" title="Next page">
           <Icon name="next" />
         </button>
-        <button className="round ghost" onClick={fullscreen} aria-label="Toggle full screen">
+        <span className="control-divider" aria-hidden="true" />
+        {SHOW_PDF && (
+          <a className="control-icon" href="/atpl-brochure.pdf" download aria-label={c.downloadPdf} title={c.downloadPdf}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
+              <path d="M5 17v4h14v-4" />
+            </svg>
+          </a>
+        )}
+        <button className="control-icon" onClick={share} aria-label={c.share.label} title={c.share.label}>
+          <Icon name="share" size={20} />
+        </button>
+        <button className="control-icon" onClick={fullscreen} aria-label="Fullscreen" title="Fullscreen">
           <Icon name="expand" size={20} />
         </button>
-        <button className="share-btn" onClick={share} aria-label={c.share.label} title={c.share.label}>
-          <Icon name="share" size={19} />
-          <span>{c.share.label}</span>
-        </button>
-        <span className="share-status" aria-live="polite">{shareStatus}</span>
-        {!touched && <p className="hint">{portrait ? "Swipe the page to turn" : "Drag a page corner or use the arrow keys"}</p>}
+        <span className="sr-only" aria-live="polite">{shareStatus}</span>
       </footer>
     </div>
   );

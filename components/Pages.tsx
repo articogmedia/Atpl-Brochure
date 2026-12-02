@@ -205,5 +205,3 @@ export const pages: ReactNode[] = [
 ];
 
 export const sections = c.sections;
-const previewImages = [c.images.hero, c.images.about, c.images.hero, c.images.hero, c.images.services, c.images.hero, c.images.about, c.images.hero];
-export const pagePreviews = c.pageNames.map((name, index) => ({ name, index, image: previewImages[index] }));
