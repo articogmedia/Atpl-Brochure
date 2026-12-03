@@ -11,7 +11,7 @@ const Book = HTMLFlipBook as unknown as React.ComponentType<any>;
 const RATIO = 0.72; // page width / height (portrait, close to A4)
 const SHOW_PDF = process.env.NEXT_PUBLIC_SHOW_PDF === "true";
 
-type Size = { w: number; h: number; portrait: boolean; offsetY: number; railInset: number };
+type Size = { w: number; h: number; portrait: boolean; offsetY: number; railInset: number; compactMobile: boolean };
 type Section = { label: string; index: number };
 type ContactDetails = { phone: string; chatWhatsapp: string; email: string };
 type BrochureCopy = {
@@ -54,8 +54,30 @@ type BrochureProps = {
 
 function computeSize(): Size {
   const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
   const portrait = vw < 820;
+  if (vw < 768) {
+    const safeArea = getComputedStyle(document.querySelector(".shell") ?? document.documentElement);
+    const safeTop = Number.parseFloat(safeArea.getPropertyValue("--safe-area-top")) || 0;
+    const safeBottom = Number.parseFloat(safeArea.getPropertyValue("--safe-area-bottom")) || 0;
+    const top = 16 + safeTop;
+    const controlAndBottom = 76 + 16 + safeBottom;
+    const contactHeight = 56;
+    const contactGap = 12;
+    let bookAreaBottom = vh - controlAndBottom - contactGap - contactHeight;
+    let availableHeight = Math.max(1, bookAreaBottom - top);
+    let w = Math.floor(Math.min(availableHeight * RATIO, vw - 32));
+    let h = Math.floor(w / RATIO);
+    const compactMobile = availableHeight - h < 16;
+    if (compactMobile) {
+      bookAreaBottom = vh - controlAndBottom - contactGap;
+      availableHeight = Math.max(1, bookAreaBottom - top);
+      w = Math.floor(Math.min(availableHeight * RATIO, vw - 32));
+      h = Math.floor(w / RATIO);
+    }
+    const offsetY = Math.round((top + bookAreaBottom) / 2 - vh / 2);
+    return { w, h, portrait, offsetY, railInset: 0, compactMobile };
+  }
   const chrome = portrait ? 130 : 120;
   const toolbarHeight = portrait ? 76 : 72;
   const offsetY = Math.round(chrome / 2 - toolbarHeight - 32);
@@ -78,7 +100,7 @@ function computeSize(): Size {
   const pageWidth = Math.round(w);
   const pageHeight = Math.round(h);
   const railInset = Math.max(0, availableWidth - (portrait ? pageWidth : pageWidth * 2));
-  return { w: pageWidth, h: pageHeight, portrait, offsetY, railInset };
+  return { w: pageWidth, h: pageHeight, portrait, offsetY, railInset, compactMobile: false };
 }
 
 export default function Brochure({ slug, pages, sections, contact, content, backgroundImage, watermarkImage, logoImage, logoAlt }: BrochureProps) {
@@ -103,11 +125,16 @@ export default function Brochure({ slug, pages, sections, contact, content, back
       clearTimeout(t);
       t = setTimeout(() => setSize(computeSize()), 180);
     };
+    const visualViewport = window.visualViewport;
     setSize(computeSize());
     window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    visualViewport?.addEventListener("resize", onResize);
     return () => {
       clearTimeout(t);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      visualViewport?.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -244,7 +271,7 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   const horizontalShift = shift - (size?.railInset ?? 0) / 2;
 
   return (
-    <div className="shell" data-brochure={slug} style={shellStyle}>
+    <div className="shell" data-brochure={slug} data-compact-mobile={size?.compactMobile ? "true" : "false"} style={shellStyle}>
       <main className="stage">
         <aside className="side-panel side-left" aria-label={content.controls.companyIntroduction}>
           <p className="side-tagline">
@@ -277,6 +304,9 @@ export default function Brochure({ slug, pages, sections, contact, content, back
                 </li>
               ))}
             </ul>
+            <div className="mobile-sheet-contact" role="group" aria-label={content.controls.contactPanel}>
+              {contactLinks}
+            </div>
           </nav>
           <div className="side-contact-card desktop-contact-card">
             <p className="contact-card-heading">{content.controls.contactPanel}</p>
@@ -336,19 +366,19 @@ export default function Brochure({ slug, pages, sections, contact, content, back
             <span className="sr-only">{content.loadingText}</span>
           </div>
         )}
+        {menu && (
+          <button
+            className="page-sheet-overlay"
+            type="button"
+            aria-label={content.controls.closePageList}
+            onClick={() => {
+              setMenu(false);
+              countRef.current?.querySelector("button")?.focus();
+            }}
+          />
+        )}
       </main>
 
-      {menu && (
-        <button
-          className="page-sheet-overlay"
-          type="button"
-          aria-label={content.controls.closePageList}
-          onClick={() => {
-            setMenu(false);
-            countRef.current?.querySelector("button")?.focus();
-          }}
-        />
-      )}
       <div className="mobile-contact-card side-contact-card" role="group" aria-label={content.controls.contactPanel}>
         {contactLinks}
       </div>
