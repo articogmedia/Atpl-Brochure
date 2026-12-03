@@ -68,13 +68,13 @@ img { display: block; max-width: 100%; user-select: none; -webkit-user-drag: non
 /* ───────── App shell ───────── */
 .shell { --safe-area-top: env(safe-area-inset-top, 0px); --safe-area-bottom: env(safe-area-inset-bottom, 0px); position: relative; isolation: isolate; height: 100dvh; overflow: hidden; background: var(--navy-deep); color: var(--chrome-text); }
 .shell::before, .shell::after { content: ""; position: absolute; inset: -4%; pointer-events: none; }
-.shell::before { z-index: -2; background: var(--brochure-background-image) center / cover no-repeat; filter: blur(24px); transform: scale(1.06); }
+.shell::before { z-index: -2; background: var(--brochure-background-image) center / cover no-repeat; filter: blur(24px); transform: scale(1.06); will-change: transform; }
 .shell::after { z-index: -1; background: linear-gradient(135deg, var(--backdrop-shade-start), var(--backdrop-shade-end)); }
 .stage { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .stage::before, .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
 .stage::before { z-index: 0; background: radial-gradient(ellipse at center, var(--canvas-glow), transparent 64%); }
 .stage::after { z-index: 0; background: var(--brochure-watermark-image) center / min(78vw, 1000px) auto no-repeat; filter: grayscale(1) invert(1); opacity: var(--watermark-opacity); mix-blend-mode: screen; }
-.book-wrap { position: relative; z-index: 2; flex: none; transition: transform .7s cubic-bezier(.45,.05,.2,1); filter: drop-shadow(var(--page-shadow)); }
+.book-wrap { position: relative; z-index: 2; flex: none; transition: opacity 150ms ease, transform 150ms ease; will-change: transform; }
 .flip { margin: 0 auto; }
 .side-panel { display: none; position: absolute; z-index: 3; top: 50%; transform: translateY(-50%); color: var(--panel-text); }
 .side-left { left: clamp(24px, 3vw, 48px); width: clamp(190px, 21vw, 280px); }
@@ -339,7 +339,6 @@ address svg { flex: none; width: 5cqw; height: 5cqw; color: var(--amber); }
 }
 @media (max-width: 767px) {
   .stage { padding: 0; }
-  .book-wrap { transition: none; }
   .side-right {
     position: fixed;
     top: auto;
@@ -401,7 +400,7 @@ address svg { flex: none; width: 5cqw; height: 5cqw; color: var(--amber); }
   .side-right .side-contact-card a { width: 32px; height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .book-wrap { transition: none; }
+  .book-wrap { transition: none; will-change: auto; }
   .spinner { animation: none; }
   .controls *, .page-list button, .side-right, .control-tooltip::after, .page-sheet-overlay { transition: none !important; animation: none !important; }
   .controls :active { transform: none !important; }

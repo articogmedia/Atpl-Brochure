@@ -20,17 +20,43 @@ const Folio = ({ n, light }: { n: number; light?: boolean }) => (
   </span>
 );
 
-const Photo = ({ src, alt, pos = "50% 50%", className = "" }: { src: string; alt: string; pos?: string; className?: string }) => (
-  <img src={src} alt={alt} className={`bleed ${className}`} style={{ objectPosition: pos }} draggable={false} />
+const Photo = ({
+  src,
+  alt,
+  width,
+  height,
+  loading = "lazy",
+  pos = "50% 50%",
+  className = "",
+}: {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  loading?: "eager" | "lazy";
+  pos?: string;
+  className?: string;
+}) => (
+  <img
+    src={src}
+    alt={alt}
+    width={width}
+    height={height}
+    loading={loading}
+    decoding="async"
+    className={`bleed ${className}`}
+    style={{ objectPosition: pos }}
+    draggable={false}
+  />
 );
 
 export const pages: ReactNode[] = [
   /* 1 · Cover */
   <Page key="cover" hard className="cover">
-    <Photo src={c.images.hero} alt={c.imageAlt.cover} pos="62% 50%" />
+    <Photo src={c.images.hero} alt={c.imageAlt.cover} width={1321} height={844} loading="eager" pos="62% 50%" />
     <div className="veil-cover" />
     <div className="pad cover-in">
-      <img src={c.images.logo} alt={c.imageAlt.coverLogo} className="chip-logo" draggable={false} />
+      <img src={c.images.logo} alt={c.imageAlt.coverLogo} width={900} height={376} loading="eager" decoding="async" className="chip-logo" draggable={false} />
       <div>
         <p className="eyebrow light">{c.pageCopy.cover.eyebrow}</p>
         <h1>
@@ -49,7 +75,7 @@ export const pages: ReactNode[] = [
 
   /* 2 · Photo */
   <Page key="work" className="dark">
-    <Photo src={c.images.about} alt={c.imageAlt.work} pos="55% 50%" />
+    <Photo src={c.images.about} alt={c.imageAlt.work} width={1261} height={829} loading="eager" pos="55% 50%" />
     <div className="veil-bottom" />
     <div className="caption">
       <p className="eyebrow light">{c.pageCopy.work.eyebrow}</p>
@@ -74,7 +100,7 @@ export const pages: ReactNode[] = [
         ))}
       </ul>
       <div className="strip">
-        <Photo src={c.images.hero} alt={c.imageAlt.about} pos="30% 62%" />
+        <Photo src={c.images.hero} alt={c.imageAlt.about} width={1321} height={844} loading="eager" pos="30% 62%" />
       </div>
     </div>
     <Folio n={3} />
@@ -109,7 +135,7 @@ export const pages: ReactNode[] = [
 
   /* 5 · Photo */
   <Page key="tech" className="dark">
-    <Photo src={c.images.services} alt={c.imageAlt.expertSupport} pos="58% 40%" />
+    <Photo src={c.images.services} alt={c.imageAlt.expertSupport} width={1219} height={829} pos="58% 40%" />
     <div className="veil-bottom" />
     <div className="caption">
       <p className="eyebrow light">{c.pageCopy.expertSupport.eyebrow}</p>
@@ -121,7 +147,7 @@ export const pages: ReactNode[] = [
   /* 6 · Products */
   <Page key="products" className="navy products-page">
     <div className="top-photo">
-      <Photo src={c.images.hero} alt={c.imageAlt.products} pos="50% 38%" />
+      <Photo src={c.images.hero} alt={c.imageAlt.products} width={1321} height={844} pos="50% 38%" />
       <div className="veil-top-photo" />
     </div>
     <div className="pad col tight">
@@ -159,7 +185,7 @@ export const pages: ReactNode[] = [
         ))}
       </ul>
       <div className="strip">
-        <Photo src={c.images.about} alt={c.imageAlt.why} pos="50% 60%" />
+        <Photo src={c.images.about} alt={c.imageAlt.why} width={1261} height={829} pos="50% 60%" />
       </div>
     </div>
     <Folio n={7} />
@@ -167,10 +193,10 @@ export const pages: ReactNode[] = [
 
   /* 8 · Back cover */
   <Page key="contact" hard className="back">
-    <Photo src={c.images.hero} alt={c.imageAlt.contactBackground} pos="50% 70%" className="faint" />
+    <Photo src={c.images.hero} alt={c.imageAlt.contactBackground} width={1321} height={844} pos="50% 70%" className="faint" />
     <div className="veil-back" />
     <div className="pad col back-in">
-      <img src={c.images.logo} alt={c.imageAlt.backLogo} className="chip-logo" draggable={false} />
+      <img src={c.images.logo} alt={c.imageAlt.backLogo} width={900} height={376} loading="lazy" decoding="async" className="chip-logo" draggable={false} />
       <div className="grow">
         {c.pageCopy.contact.eyebrow && <p className="eyebrow light">{c.pageCopy.contact.eyebrow}</p>}
         <h2>{c.pageCopy.contact.title}</h2>

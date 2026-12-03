@@ -34,6 +34,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <head>
+        <link rel="preload" as="image" href={content.images.hero} fetchPriority="high" />
+      </head>
       <body>{children}</body>
     </html>
   );

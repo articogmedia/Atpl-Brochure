@@ -1,7 +1,7 @@
 "use client";
 
 import HTMLFlipBook from "react-pageflip";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Icon from "./Icon";
 
 // react-pageflip's TypeScript props are very strict; the runtime accepts what we pass.
@@ -12,6 +12,21 @@ const RATIO = 0.72; // page width / height (portrait, close to A4)
 const SHOW_PDF = process.env.NEXT_PUBLIC_SHOW_PDF === "true";
 
 type Size = { w: number; h: number; portrait: boolean; offsetY: number; railInset: number; compactMobile: boolean };
+type PageFlipApi = {
+  flip: (page: number) => void;
+  flipNext: () => void;
+  flipPrev: () => void;
+  getSettings: () => {
+    width: number;
+    height: number;
+    minWidth: number;
+    maxWidth: number;
+    minHeight: number;
+    maxHeight: number;
+  };
+  update: () => void;
+};
+type BookHandle = { pageFlip: () => PageFlipApi | undefined };
 type FullscreenDocument = Document & {
   webkitFullscreenElement?: Element | null;
   msFullscreenElement?: Element | null;
@@ -123,11 +138,14 @@ function computeSize(immersive = false): Size {
 }
 
 export default function Brochure({ slug, pages, sections, contact, content, backgroundImage, watermarkImage, logoImage, logoAlt }: BrochureProps) {
-  const book = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const book = useRef<BookHandle | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const countRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const touchStartY = useRef<number | null>(null);
+  const sizeRef = useRef<Size | null>(null);
+  const mobileBreakpointRef = useRef<boolean | null>(null);
+  const resizeHandlerRef = useRef<(() => void) | null>(null);
   const [size, setSize] = useState<Size | null>(null);
   const [page, setPage] = useState(0);
   const [menu, setMenu] = useState(false);
@@ -137,6 +155,8 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   const [isImmersive, setIsImmersive] = useState(false);
   const [showFullscreenButton, setShowFullscreenButton] = useState(true);
   const [shareStatus, setShareStatus] = useState("");
+  const isImmersiveRef = useRef(isImmersive);
+  isImmersiveRef.current = isImmersive;
   const total = pages.length;
   const activeSection = [...sections].reverse().find((section) => page >= section.index)?.index ?? 0;
 
@@ -151,15 +171,57 @@ export default function Brochure({ slug, pages, sections, contact, content, back
     );
     setShowFullscreenButton(canRequestFullscreen || canExitFullscreen || Boolean(shellRef.current?.classList));
 
-    const onFullscreenChange = () => {
-      setIsFullscreen(Boolean(getFullscreenElement()));
-      setIsImmersive(false);
+    let animationFrame = 0;
+    let trailingTimeout = 0;
+    const updateSize = () => {
+      const next = computeSize(isImmersiveRef.current);
+      const isMobile = window.innerWidth < 768;
+      if (mobileBreakpointRef.current !== null && mobileBreakpointRef.current !== isMobile) {
+        setMenu(false);
+      }
+      mobileBreakpointRef.current = isMobile;
+
+      const previous = sizeRef.current;
+      if (previous && Math.abs(next.w - previous.w) <= 2 && Math.abs(next.h - previous.h) <= 2) return;
+
+      sizeRef.current = next;
+      setSize(next);
     };
+    const scheduleResize = () => {
+      if (!animationFrame) {
+        animationFrame = window.requestAnimationFrame(() => {
+          animationFrame = 0;
+          updateSize();
+        });
+      }
+      window.clearTimeout(trailingTimeout);
+      trailingTimeout = window.setTimeout(updateSize, 100);
+    };
+    const onFullscreenChange = () => {
+      const fullscreenElement = getFullscreenElement();
+      setIsFullscreen(Boolean(fullscreenElement));
+      if (fullscreenElement) setIsImmersive(false);
+      scheduleResize();
+    };
+    const visualViewport = window.visualViewport;
+    resizeHandlerRef.current = scheduleResize;
+
+    updateSize();
+    setIsFullscreen(Boolean(getFullscreenElement()));
+    window.addEventListener("resize", scheduleResize);
+    window.addEventListener("orientationchange", scheduleResize);
+    visualViewport?.addEventListener("resize", scheduleResize);
     document.addEventListener("fullscreenchange", onFullscreenChange);
     document.addEventListener("webkitfullscreenchange", onFullscreenChange);
     document.addEventListener("MSFullscreenChange", onFullscreenChange);
-    onFullscreenChange();
+
     return () => {
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+      window.clearTimeout(trailingTimeout);
+      resizeHandlerRef.current = null;
+      window.removeEventListener("resize", scheduleResize);
+      window.removeEventListener("orientationchange", scheduleResize);
+      visualViewport?.removeEventListener("resize", scheduleResize);
       document.removeEventListener("fullscreenchange", onFullscreenChange);
       document.removeEventListener("webkitfullscreenchange", onFullscreenChange);
       document.removeEventListener("MSFullscreenChange", onFullscreenChange);
@@ -167,30 +229,44 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   }, []);
 
   useEffect(() => {
-    let t: ReturnType<typeof setTimeout>;
-    const onResize = () => {
-      setBookReady(false);
-      setMenu(false);
-      clearTimeout(t);
-      t = setTimeout(() => setSize(computeSize(isImmersive)), 180);
-    };
-    const visualViewport = window.visualViewport;
-    setSize(computeSize(isImmersive));
-    window.addEventListener("resize", onResize);
-    window.addEventListener("orientationchange", onResize);
-    visualViewport?.addEventListener("resize", onResize);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("orientationchange", onResize);
-      visualViewport?.removeEventListener("resize", onResize);
-    };
-  }, [isFullscreen, isImmersive]);
+    resizeHandlerRef.current?.();
+  }, [isImmersive]);
 
-  const next = useCallback(() => book.current?.pageFlip().flipNext(), []);
-  const prev = useCallback(() => book.current?.pageFlip().flipPrev(), []);
+  const syncFlipSize = useCallback((nextSize: Size) => {
+    const flip = book.current?.pageFlip();
+    if (!flip) return;
+
+    const settings = flip.getSettings();
+    settings.width = nextSize.w;
+    settings.height = nextSize.h;
+    settings.minWidth = nextSize.w;
+    settings.maxWidth = nextSize.w;
+    settings.minHeight = nextSize.h;
+    settings.maxHeight = nextSize.h;
+
+    const bookElement = shellRef.current?.querySelector<HTMLElement>(".flip");
+    if (bookElement) {
+      bookElement.style.minWidth = `${nextSize.w}px`;
+      bookElement.style.minHeight = `${nextSize.h}px`;
+    }
+    flip.update();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (size) syncFlipSize(size);
+  }, [size, syncFlipSize]);
+
+  const hasInitialSize = size !== null;
+  useEffect(() => {
+    if (!hasInitialSize || bookReady) return;
+    const timeout = window.setTimeout(() => setBookReady(true), 1500);
+    return () => window.clearTimeout(timeout);
+  }, [bookReady, hasInitialSize]);
+
+  const next = useCallback(() => book.current?.pageFlip()?.flipNext(), []);
+  const prev = useCallback(() => book.current?.pageFlip()?.flipPrev(), []);
   const jump = useCallback((i: number) => {
-    book.current?.pageFlip().flip(i);
+    book.current?.pageFlip()?.flip(i);
     setMenu(false);
     countRef.current?.querySelector("button")?.focus();
   }, []);
@@ -418,7 +494,6 @@ export default function Brochure({ slug, pages, sections, contact, content, back
             }}
           >
             <Book
-              key={`${size.w}x${size.h}`}
               ref={book}
               width={size.w}
               height={size.h}
@@ -443,7 +518,10 @@ export default function Brochure({ slug, pages, sections, contact, content, back
                 setPage(e.data);
                 if (e.data > 0) setHasTurnedPage(true);
               }}
-              onInit={() => setBookReady(true)}
+              onInit={() => {
+                if (sizeRef.current) syncFlipSize(sizeRef.current);
+                setBookReady(true);
+              }}
               className="flip"
               style={{}}
             >
@@ -454,7 +532,7 @@ export default function Brochure({ slug, pages, sections, contact, content, back
         {!bookReady && (
           <div className="loading" role="status">
             <div className="loading-mark">
-              <img src={logoImage} alt={logoAlt} />
+              <img src={logoImage} alt={logoAlt} width={900} height={376} loading="eager" decoding="async" />
               <span className="spinner" aria-hidden="true" />
             </div>
             <span className="sr-only">{content.loadingText}</span>
