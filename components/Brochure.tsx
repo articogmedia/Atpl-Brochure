@@ -11,7 +11,7 @@ const Book = HTMLFlipBook as unknown as React.ComponentType<any>;
 const RATIO = 0.72; // page width / height (portrait, close to A4)
 const SHOW_PDF = process.env.NEXT_PUBLIC_SHOW_PDF === "true";
 
-type Size = { w: number; h: number; portrait: boolean; offsetY: number };
+type Size = { w: number; h: number; portrait: boolean; offsetY: number; railInset: number };
 type Section = { label: string; index: number };
 type ContactDetails = { phone: string; chatWhatsapp: string; email: string };
 type BrochureCopy = {
@@ -62,15 +62,21 @@ function computeSize(): Size {
   let h = Math.max(160, vh - chrome);
   let w = h * RATIO;
   const rightRail = vw >= 1100 ? 260 : vw >= 1024 ? 240 : vw >= 768 ? 168 : 0;
-  const rightSpace = rightRail ? rightRail + (vw >= 1100 ? 56 : vw >= 1024 ? 48 : 32) : 0;
-  const leftSpace = vw >= 1300 ? Math.min(280, Math.max(190, vw * 0.21)) + Math.min(48, Math.max(24, vw * 0.03)) + 24 : 0;
+  const rightMargin = vw >= 1100 ? Math.min(32, Math.max(24, vw * 0.02)) : vw >= 1024 ? 24 : 16;
+  const rightSpace = rightRail ? rightRail + rightMargin + 40 : 0;
+  const leftSpace = vw >= 1300
+    ? Math.min(280, Math.max(190, vw * 0.21)) + Math.min(48, Math.max(24, vw * 0.03)) + 40
+    : vw >= 768 ? 40 : 0;
   const availableWidth = vw - rightSpace - leftSpace;
-  const maxW = portrait ? availableWidth : availableWidth / 2;
+  const maxW = vw < 768 ? vw - 28 : portrait ? availableWidth : availableWidth / 2;
   if (w > maxW) {
     w = maxW;
     h = w / RATIO;
   }
-  return { w: Math.round(w), h: Math.round(h), portrait, offsetY };
+  const pageWidth = Math.round(w);
+  const pageHeight = Math.round(h);
+  const railInset = Math.max(0, availableWidth - (portrait ? pageWidth : pageWidth * 2));
+  return { w: pageWidth, h: pageHeight, portrait, offsetY, railInset };
 }
 
 export default function Brochure({ slug, pages, sections, contact, content, backgroundImage, watermarkImage, logoImage, logoAlt }: BrochureProps) {
@@ -217,10 +223,15 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   const shellStyle: CSSProperties & {
     "--brochure-background-image": string;
     "--brochure-watermark-image": string;
+    "--rail-inset": string;
   } = {
     "--brochure-background-image": `url("${backgroundImage}")`,
     "--brochure-watermark-image": `url("${watermarkImage}")`,
+    "--rail-inset": `${size?.railInset ?? 0}px`,
   };
+  const sidePanelStyle: CSSProperties & { "--book-height": string; "--book-offset-y": string } | undefined = size
+    ? { "--book-height": `${size.h}px`, "--book-offset-y": `${size.offsetY}px` }
+    : undefined;
 
   const label = (() => {
     if (portrait || page === 0 || page >= last) return `${page + 1}`;
@@ -228,6 +239,18 @@ export default function Brochure({ slug, pages, sections, contact, content, back
     return `${left + 1}-${left + 2}`;
   })();
   const progress = Math.min(100, ((page + 1) / total) * 100);
+  const horizontalShift = shift - (size?.railInset ?? 0) / 2;
+  const pageCount = (
+    <>
+      <span className="page-indicator">
+        <strong>{label}</strong>
+        <span className="page-total">/ {total}</span>
+      </span>
+      <span className="page-progress" aria-hidden="true">
+        <span style={{ width: `${progress}%` }} />
+      </span>
+    </>
+  );
 
   return (
     <div className="shell" data-brochure={slug} style={shellStyle}>
@@ -242,6 +265,7 @@ export default function Brochure({ slug, pages, sections, contact, content, back
           className="side-panel side-right"
           aria-label={content.controls.contactPanel}
           data-open={menu}
+          style={sidePanelStyle}
           onTouchStart={onMenuTouchStart}
           onTouchEnd={onMenuTouchEnd}
           onTouchCancel={() => { touchStartY.current = null; }}
@@ -263,8 +287,9 @@ export default function Brochure({ slug, pages, sections, contact, content, back
               ))}
             </ul>
           </nav>
-          <div className="side-contact-card">
-            {contactLinks}
+          <div className="side-contact-card desktop-contact-card">
+            <p className="contact-card-heading">{content.controls.contactPanel}</p>
+            <div className="contact-action-row">{contactLinks}</div>
           </div>
         </aside>
         {size && (
@@ -273,7 +298,7 @@ export default function Brochure({ slug, pages, sections, contact, content, back
             style={{
               width: portrait ? size.w : size.w * 2,
               height: size.h,
-              transform: `translate(${shift}px, ${size.offsetY}px)`,
+              transform: `translate(${horizontalShift}px, ${size.offsetY}px)`,
               visibility: bookReady ? "visible" : "hidden",
             }}
           >
@@ -344,7 +369,10 @@ export default function Brochure({ slug, pages, sections, contact, content, back
               <Icon name="prev" />
             </button>
           </span>
-          <div className="count control-tooltip" data-tooltip={content.controls.jumpToPage} ref={countRef}>
+          <div className="count count-page-desktop" aria-label={`${content.controls.page} ${label} ${content.controls.of} ${total}`}>
+            {pageCount}
+          </div>
+          <div className="count control-tooltip mobile-count" data-tooltip={content.controls.jumpToPage} ref={countRef}>
             <button
               className="count-btn"
               onClick={toggleMenu}
@@ -358,12 +386,10 @@ export default function Brochure({ slug, pages, sections, contact, content, back
                   <path d="m6 15 6-6 6 6" />
                 </svg>
               </span>
-              <span className="page-progress" aria-hidden="true">
-                <span style={{ width: `${progress}%` }} />
-              </span>
+              <span className="page-progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></span>
             </button>
           </div>
-          <span className="control-tooltip" data-tooltip={content.controls.nextPage}>
+          <span className="control-tooltip next-control-tooltip" data-tooltip={content.controls.nextPage}>
             <button className="next-btn" onClick={next} disabled={page >= last} aria-label={content.controls.nextPage}>
               <Icon name="next" />
             </button>
