@@ -64,9 +64,11 @@ function computeSize(): Size {
   const rightRail = vw >= 1100 ? 260 : vw >= 1024 ? 240 : vw >= 768 ? 168 : 0;
   const rightMargin = vw >= 1100 ? Math.min(32, Math.max(24, vw * 0.02)) : vw >= 1024 ? 24 : 16;
   const rightSpace = rightRail ? rightRail + rightMargin + 40 : 0;
-  const leftSpace = vw >= 1300
-    ? Math.min(280, Math.max(190, vw * 0.21)) + Math.min(48, Math.max(24, vw * 0.03)) + 40
-    : vw >= 768 ? 40 : 0;
+  const leftPanelWidth = vw >= 1300
+    ? Math.min(280, Math.max(190, vw * 0.21))
+    : vw >= 1100 ? Math.min(200, Math.max(150, vw * 0.14)) : 0;
+  const leftPanelMargin = vw >= 1300 ? Math.min(48, Math.max(24, vw * 0.03)) : vw >= 1100 ? 24 : 0;
+  const leftSpace = leftPanelWidth ? leftPanelWidth + leftPanelMargin + 40 : vw >= 768 ? 40 : 0;
   const availableWidth = vw - rightSpace - leftSpace;
   const maxW = vw < 768 ? vw - 28 : portrait ? availableWidth : availableWidth / 2;
   if (w > maxW) {
@@ -240,17 +242,6 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   })();
   const progress = Math.min(100, ((page + 1) / total) * 100);
   const horizontalShift = shift - (size?.railInset ?? 0) / 2;
-  const pageCount = (
-    <>
-      <span className="page-indicator">
-        <strong>{label}</strong>
-        <span className="page-total">/ {total}</span>
-      </span>
-      <span className="page-progress" aria-hidden="true">
-        <span style={{ width: `${progress}%` }} />
-      </span>
-    </>
-  );
 
   return (
     <div className="shell" data-brochure={slug} style={shellStyle}>
@@ -369,9 +360,6 @@ export default function Brochure({ slug, pages, sections, contact, content, back
               <Icon name="prev" />
             </button>
           </span>
-          <div className="count count-page-desktop" aria-label={`${content.controls.page} ${label} ${content.controls.of} ${total}`}>
-            {pageCount}
-          </div>
           <div className="count control-tooltip mobile-count" data-tooltip={content.controls.jumpToPage} ref={countRef}>
             <button
               className="count-btn"
