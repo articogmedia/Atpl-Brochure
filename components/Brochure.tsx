@@ -12,6 +12,16 @@ const RATIO = 0.72; // page width / height (portrait, close to A4)
 const SHOW_PDF = process.env.NEXT_PUBLIC_SHOW_PDF === "true";
 
 type Size = { w: number; h: number; portrait: boolean; offsetY: number; railInset: number; compactMobile: boolean };
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  msFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+  msExitFullscreen?: () => Promise<void> | void;
+};
+type FullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+  msRequestFullscreen?: () => Promise<void> | void;
+};
 type Section = { label: string; index: number };
 type ContactDetails = { phone: string; chatWhatsapp: string; email: string };
 type BrochureCopy = {
@@ -52,7 +62,15 @@ type BrochureProps = {
   logoAlt: string;
 };
 
-function computeSize(): Size {
+function getFullscreenElement(): Element | null {
+  const fullscreenDocument = document as FullscreenDocument;
+  return fullscreenDocument.fullscreenElement
+    ?? fullscreenDocument.webkitFullscreenElement
+    ?? fullscreenDocument.msFullscreenElement
+    ?? null;
+}
+
+function computeSize(immersive = false): Size {
   const vw = window.innerWidth;
   const vh = window.visualViewport?.height ?? window.innerHeight;
   const portrait = vw < 820;
@@ -62,17 +80,18 @@ function computeSize(): Size {
     const safeBottom = Number.parseFloat(safeArea.getPropertyValue("--safe-area-bottom")) || 0;
     const top = 16 + safeTop;
     const controlAndBottom = 76 + 16 + safeBottom;
-    const contactHeight = 56;
+    const contactHeight = immersive ? 0 : 56;
     const contactGap = 12;
     let bookAreaBottom = vh - controlAndBottom - contactGap - contactHeight;
     let availableHeight = Math.max(1, bookAreaBottom - top);
-    let w = Math.floor(Math.min(availableHeight * RATIO, vw - 32));
+    const mobileWidth = vw - (immersive ? 16 : 32);
+    let w = Math.floor(Math.min(availableHeight * RATIO, mobileWidth));
     let h = Math.floor(w / RATIO);
-    const compactMobile = availableHeight - h < 16;
+    const compactMobile = !immersive && availableHeight - h < 16;
     if (compactMobile) {
       bookAreaBottom = vh - controlAndBottom - contactGap;
       availableHeight = Math.max(1, bookAreaBottom - top);
-      w = Math.floor(Math.min(availableHeight * RATIO, vw - 32));
+      w = Math.floor(Math.min(availableHeight * RATIO, mobileWidth));
       h = Math.floor(w / RATIO);
     }
     const offsetY = Math.round((top + bookAreaBottom) / 2 - vh / 2);
@@ -83,14 +102,14 @@ function computeSize(): Size {
   const offsetY = Math.round(chrome / 2 - toolbarHeight - 32);
   let h = Math.max(160, vh - chrome);
   let w = h * RATIO;
-  const rightRail = vw >= 1100 ? 260 : vw >= 1024 ? 240 : vw >= 768 ? 168 : 0;
+  const rightRail = immersive ? 0 : vw >= 1100 ? 260 : vw >= 1024 ? 240 : vw >= 768 ? 168 : 0;
   const rightMargin = vw >= 1100 ? Math.min(32, Math.max(24, vw * 0.02)) : vw >= 1024 ? 24 : 16;
   const rightSpace = rightRail ? rightRail + rightMargin + 40 : 0;
-  const leftPanelWidth = vw >= 1300
+  const leftPanelWidth = immersive ? 0 : vw >= 1300
     ? Math.min(280, Math.max(190, vw * 0.21))
     : vw >= 1100 ? Math.min(200, Math.max(150, vw * 0.14)) : 0;
-  const leftPanelMargin = vw >= 1300 ? Math.min(48, Math.max(24, vw * 0.03)) : vw >= 1100 ? 24 : 0;
-  const leftSpace = leftPanelWidth ? leftPanelWidth + leftPanelMargin + 40 : vw >= 768 ? 40 : 0;
+  const leftPanelMargin = immersive ? 0 : vw >= 1300 ? Math.min(48, Math.max(24, vw * 0.03)) : vw >= 1100 ? 24 : 0;
+  const leftSpace = immersive ? 0 : leftPanelWidth ? leftPanelWidth + leftPanelMargin + 40 : vw >= 768 ? 40 : 0;
   const availableWidth = vw - rightSpace - leftSpace;
   const maxW = vw < 768 ? vw - 28 : portrait ? availableWidth : availableWidth / 2;
   if (w > maxW) {
@@ -99,12 +118,13 @@ function computeSize(): Size {
   }
   const pageWidth = Math.round(w);
   const pageHeight = Math.round(h);
-  const railInset = Math.max(0, availableWidth - (portrait ? pageWidth : pageWidth * 2));
+  const railInset = immersive ? 0 : Math.max(0, availableWidth - (portrait ? pageWidth : pageWidth * 2));
   return { w: pageWidth, h: pageHeight, portrait, offsetY, railInset, compactMobile: false };
 }
 
 export default function Brochure({ slug, pages, sections, contact, content, backgroundImage, watermarkImage, logoImage, logoAlt }: BrochureProps) {
   const book = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const shellRef = useRef<HTMLDivElement>(null);
   const countRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const touchStartY = useRef<number | null>(null);
@@ -113,9 +133,38 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   const [menu, setMenu] = useState(false);
   const [bookReady, setBookReady] = useState(false);
   const [hasTurnedPage, setHasTurnedPage] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isImmersive, setIsImmersive] = useState(false);
+  const [showFullscreenButton, setShowFullscreenButton] = useState(true);
   const [shareStatus, setShareStatus] = useState("");
   const total = pages.length;
   const activeSection = [...sections].reverse().find((section) => page >= section.index)?.index ?? 0;
+
+  useEffect(() => {
+    const root = document.documentElement as FullscreenElement;
+    const fullscreenDocument = document as FullscreenDocument;
+    const canRequestFullscreen = Boolean(
+      root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen,
+    );
+    const canExitFullscreen = Boolean(
+      fullscreenDocument.exitFullscreen || fullscreenDocument.webkitExitFullscreen || fullscreenDocument.msExitFullscreen,
+    );
+    setShowFullscreenButton(canRequestFullscreen || canExitFullscreen || Boolean(shellRef.current?.classList));
+
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(getFullscreenElement()));
+      setIsImmersive(false);
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+    document.addEventListener("MSFullscreenChange", onFullscreenChange);
+    onFullscreenChange();
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", onFullscreenChange);
+      document.removeEventListener("MSFullscreenChange", onFullscreenChange);
+    };
+  }, []);
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
@@ -123,10 +172,10 @@ export default function Brochure({ slug, pages, sections, contact, content, back
       setBookReady(false);
       setMenu(false);
       clearTimeout(t);
-      t = setTimeout(() => setSize(computeSize()), 180);
+      t = setTimeout(() => setSize(computeSize(isImmersive)), 180);
     };
     const visualViewport = window.visualViewport;
-    setSize(computeSize());
+    setSize(computeSize(isImmersive));
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onResize);
     visualViewport?.addEventListener("resize", onResize);
@@ -136,7 +185,7 @@ export default function Brochure({ slug, pages, sections, contact, content, back
       window.removeEventListener("orientationchange", onResize);
       visualViewport?.removeEventListener("resize", onResize);
     };
-  }, []);
+  }, [isFullscreen, isImmersive]);
 
   const next = useCallback(() => book.current?.pageFlip().flipNext(), []);
   const prev = useCallback(() => book.current?.pageFlip().flipPrev(), []);
@@ -170,14 +219,16 @@ export default function Brochure({ slug, pages, sections, contact, content, back
         items[(current + direction + items.length) % items.length].focus();
       } else if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") prev();
-      else if (e.key === "Escape" && menu) {
+      else if (e.key === "Escape" && isImmersive) {
+        setIsImmersive(false);
+      } else if (e.key === "Escape" && menu) {
         setMenu(false);
         countRef.current?.querySelector("button")?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeSection, menu, next, prev, sections]);
+  }, [activeSection, isImmersive, menu, next, prev, sections]);
 
   useEffect(() => {
     if (!menu) return;
@@ -193,9 +244,44 @@ export default function Brochure({ slug, pages, sections, contact, content, back
     return () => window.clearTimeout(timeout);
   }, [shareStatus]);
 
-  const fullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.();
+  const fullscreen = async () => {
+    const fullscreenDocument = document as FullscreenDocument;
+    const fullscreenElement = getFullscreenElement();
+    const exitFullscreen = fullscreenDocument.exitFullscreen
+      ?? fullscreenDocument.webkitExitFullscreen
+      ?? fullscreenDocument.msExitFullscreen;
+    if (fullscreenElement || isFullscreen) {
+      if (!exitFullscreen) {
+        console.error("The active fullscreen mode cannot be exited through the Fullscreen API.");
+        return;
+      }
+      try {
+        await exitFullscreen.call(fullscreenDocument);
+      } catch (error) {
+        console.error("Unable to exit fullscreen mode.", error);
+      }
+      return;
+    }
+    if (isImmersive) {
+      setIsImmersive(false);
+      return;
+    }
+    const element = document.documentElement as FullscreenElement;
+    const requestFullscreen = element.requestFullscreen
+      ?? element.webkitRequestFullscreen
+      ?? element.msRequestFullscreen;
+    if (!requestFullscreen) {
+      setIsImmersive(true);
+      setMenu(false);
+      return;
+    }
+    try {
+      await requestFullscreen.call(element);
+    } catch (error) {
+      console.warn("Fullscreen request failed; using immersive mode instead.", error);
+      setIsImmersive(true);
+      setMenu(false);
+    }
   };
 
   const copyLink = async () => {
@@ -269,9 +355,17 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   })();
   const progress = Math.min(100, ((page + 1) / total) * 100);
   const horizontalShift = shift - (size?.railInset ?? 0) / 2;
+  const fullscreenActive = isFullscreen || isImmersive;
+  const fullscreenLabel = fullscreenActive ? "Exit full screen" : "Full screen";
 
   return (
-    <div className="shell" data-brochure={slug} data-compact-mobile={size?.compactMobile ? "true" : "false"} style={shellStyle}>
+    <div
+      ref={shellRef}
+      className={`shell${isImmersive ? " immersive" : ""}`}
+      data-brochure={slug}
+      data-compact-mobile={size?.compactMobile ? "true" : "false"}
+      style={shellStyle}
+    >
       <main className="stage">
         <aside className="side-panel side-left" aria-label={content.controls.companyIntroduction}>
           <p className="side-tagline">
@@ -428,11 +522,17 @@ export default function Brochure({ slug, pages, sections, contact, content, back
               <Icon name="share" size={20} />
             </button>
           </span>
-          <span className="control-tooltip" data-tooltip={content.controls.fullscreenTooltip}>
-            <button className="control-icon" onClick={fullscreen} aria-label={content.controls.fullscreen}>
-              <Icon name="expand" size={20} />
-            </button>
-          </span>
+          {showFullscreenButton && (
+            <span className="control-tooltip" data-tooltip={fullscreenLabel}>
+              <button className="control-icon" onClick={fullscreen} aria-label={fullscreenLabel}>
+                {fullscreenActive ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+                  </svg>
+                ) : <Icon name="expand" size={20} />}
+              </button>
+            </span>
+          )}
         </footer>
         {page === 0 && !hasTurnedPage && (
           <p className="turn-hint">{portrait ? content.controls.mobileTurnHint : content.controls.desktopTurnHint}</p>

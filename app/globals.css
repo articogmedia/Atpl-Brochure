@@ -91,14 +91,14 @@ img { display: block; max-width: 100%; user-select: none; -webkit-user-drag: non
 .page-list button { width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: 0; border-left: 2px solid transparent; border-radius: 9px; padding: 7px 10px; background: transparent; color: var(--panel-text); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; transition: background 220ms ease, color 220ms ease, border-color 220ms ease, transform 220ms ease; }
 .page-list li + li button { box-shadow: inset 0 1px rgba(255,255,255,.07); }
 .page-list button > span:last-child { color: var(--white-60); font-variant-numeric: tabular-nums; }
-.page-list button:hover { background: var(--chrome-hover); color: var(--white); transform: translateX(2px); }
+.page-list button:active { background: var(--chrome-hover); color: var(--white); }
 .page-list button[aria-current="page"] { border-left-color: var(--amber); background: var(--accent-soft); color: var(--amber); }
 .page-list button[aria-current="page"] > span:last-child { color: var(--amber); }
 .page-list button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .sheet-handle, .page-sheet-overlay { display: none; }
 .side-contact-card { display: flex; justify-content: space-between; gap: .5rem; padding: .8rem; border: 1px solid var(--panel-card-border); border-radius: 14px; background: var(--panel-card-bg); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .side-contact-card a { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; color: var(--panel-text); }
-.side-contact-card a:hover { background: var(--chrome-hover); color: var(--amber); }
+.side-contact-card a:active { background: var(--chrome-hover); color: var(--amber); }
 .side-contact-card svg { width: 20px; height: 20px; }
 .side-contact-card.desktop-contact-card { display: block; padding: 14px; border-color: var(--chrome-border); border-radius: 16px; background: rgba(12,27,54,.76); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: var(--chrome-shadow); }
 .contact-card-heading { margin: 0 0 10px; color: var(--white-60); font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
@@ -150,15 +150,13 @@ img { display: block; max-width: 100%; user-select: none; -webkit-user-drag: non
 .control-icon svg, .next-btn svg { width: 20px; height: 20px; stroke-width: 2; }
 .control-prev { border-color: var(--control-outline); }
 .next-btn { background: var(--amber); }
-.controls .control-icon:hover:not(:disabled) { background: var(--control-hover); transform: translateY(-1px); }
-.controls .control-prev:hover:not(:disabled) { border-color: var(--control-outline); }
-.controls .next-btn:hover:not(:disabled) { background: linear-gradient(var(--control-hover), var(--control-hover)), var(--amber); transform: translateY(-1px); }
 .controls .control-icon:active:not(:disabled), .controls .next-btn:active:not(:disabled), .count-btn:active { transform: scale(.96); }
+.controls .control-icon:active:not(:disabled), .count-btn:active { background: var(--control-hover); }
+.controls .next-btn:active:not(:disabled) { background: linear-gradient(var(--control-hover), var(--control-hover)), var(--amber); }
 .controls .control-icon:disabled, .controls .next-btn:disabled { opacity: .4; cursor: not-allowed; }
 .controls :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .count { position: relative; flex: none; }
 .count-btn { width: 108px; height: 44px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; padding: 4px 8px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--control-icon); font-weight: 600; white-space: nowrap; cursor: pointer; transition: background 150ms ease, transform 150ms ease; }
-.count-btn:hover { background: var(--control-hover); transform: translateY(-1px); }
 .page-indicator { display: flex; align-items: center; justify-content: center; gap: 5px; line-height: 1; }
 .page-indicator strong { color: var(--control-icon); font-size: 15px; font-weight: 700; }
 .page-total { color: var(--white-60); font-size: 13px; font-weight: 500; }
@@ -169,6 +167,16 @@ img { display: block; max-width: 100%; user-select: none; -webkit-user-drag: non
 .share-feedback { position: absolute; z-index: 50; bottom: calc(100% + 8px); left: 50%; padding: 7px 11px; border: 1px solid var(--chrome-border); border-radius: 9px; background: var(--control-tooltip-bg); box-shadow: var(--control-shadow); color: var(--control-icon); font-size: .82rem; font-weight: 600; white-space: nowrap; transform: translateX(-50%); }
 .turn-hint { max-width: calc(100vw - 1rem); color: var(--panel-text); font-size: .75rem; line-height: 1.2; text-align: center; white-space: nowrap; pointer-events: none; }
 .control-icon:focus-visible, .next-btn:focus-visible, .count-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .page-list button:hover { background: var(--chrome-hover); color: var(--white); transform: translateX(2px); }
+  .side-contact-card a:hover { background: var(--chrome-hover); color: var(--amber); }
+  .controls .control-icon:hover:not(:disabled) { background: var(--control-hover); transform: translateY(-1px); }
+  .controls .control-prev:hover:not(:disabled) { border-color: var(--control-outline); }
+  .controls .next-btn:hover:not(:disabled) { background: linear-gradient(var(--control-hover), var(--control-hover)), var(--amber); transform: translateY(-1px); }
+  .count-btn:hover { background: var(--control-hover); transform: translateY(-1px); }
+  address a:hover { color: var(--amber); }
+  .contact-actions a:hover { background: var(--amber-hover); }
+}
 @media (hover: hover) and (pointer: fine) and (min-width: 821px) {
   .control-tooltip:hover::after, .control-tooltip:focus-within:not(.next-control-tooltip)::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
   .next-control-tooltip:hover::after { position: fixed; top: auto; right: calc(clamp(24px, 2vw, 32px) + var(--rail-inset, 0px)); bottom: max(1rem, env(safe-area-inset-bottom)); left: auto; opacity: 1; visibility: visible; transform: translateY(0); }
@@ -291,11 +299,11 @@ h2 { font-size: 8cqw; margin-bottom: 4cqw; }
 .back h2 { margin-bottom: 3cqw; font-size: 8cqw; }
 .back address { font-style: normal; display: grid; gap: 2cqw; font-size: 3.2cqw; }
 .back address a, .back address span { display: flex; align-items: center; gap: 2cqw; text-decoration: none; width: fit-content; word-break: break-word; }
-address a:hover { color: var(--amber); }
+address a:active { color: var(--amber); }
 address svg { flex: none; width: 5cqw; height: 5cqw; color: var(--amber); }
 .back .contact-actions { display: flex; flex-wrap: wrap; gap: 1.2cqw; margin-top: 3cqw; }
 .back .contact-actions a { display: inline-flex; align-items: center; justify-content: center; padding: 1.2cqw 2cqw; border-radius: 999px; background: var(--amber); color: var(--navy-deep); font-size: 2.8cqw; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.contact-actions a:hover { background: var(--amber-hover); }
+.contact-actions a:active { background: var(--amber-hover); }
 .back-footer { display: grid; gap: 1cqw; }
 .disclaimer { color: var(--white-60); font-size: 2.4cqw; line-height: 1.25; }
 .copy { font-size: 2.4cqw; color: var(--white-60); border-top: 1px solid var(--white-18); padding-top: 1.5cqw; }
@@ -358,7 +366,7 @@ address svg { flex: none; width: 5cqw; height: 5cqw; color: var(--amber); }
   .page-sheet-overlay { position: fixed; inset: 0; display: block; border: 0; background: rgba(3,10,23,.64); z-index: 12; animation: sheet-overlay-in 240ms ease both; }
   .mobile-contact-card { position: fixed; z-index: 19; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); display: flex; width: 176px; height: 56px; justify-content: space-evenly; gap: 0; padding: 5px 10px; border: 1px solid var(--chrome-border); border-radius: 999px; background: var(--chrome-bg); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: var(--control-shadow); transform: translateX(-50%); }
   .mobile-contact-card a { width: 44px; height: 44px; }
-  .mobile-contact-card a:hover { background: var(--control-hover); }
+  .mobile-contact-card a:active { background: var(--control-hover); }
   .mobile-contact-card svg { width: 20px; height: 20px; }
   .turn-hint { display: none; }
   .shell[data-compact-mobile="true"] .mobile-contact-card { display: none; }
@@ -366,9 +374,14 @@ address svg { flex: none; width: 5cqw; height: 5cqw; color: var(--amber); }
   .shell[data-compact-mobile="true"] .page-list { flex: 1; max-height: calc(60dvh - 166px); overflow-y: auto; }
   .shell[data-compact-mobile="true"] .mobile-sheet-contact { display: flex; flex: none; justify-content: space-evenly; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--white-18); }
   .shell[data-compact-mobile="true"] .mobile-sheet-contact a { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--panel-text); }
-  .shell[data-compact-mobile="true"] .mobile-sheet-contact a:hover { background: var(--chrome-hover); color: var(--amber); }
+  .shell[data-compact-mobile="true"] .mobile-sheet-contact a:active { background: var(--chrome-hover); color: var(--amber); }
   .shell[data-compact-mobile="true"] .mobile-sheet-contact svg { width: 20px; height: 20px; }
 }
+.shell.immersive .stage { padding: 0 !important; }
+.shell.immersive .side-panel,
+.shell.immersive .mobile-contact-card,
+.shell.immersive .turn-hint,
+.shell.immersive .page-sheet-overlay { display: none !important; }
 @keyframes sheet-overlay-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -391,5 +404,8 @@ address svg { flex: none; width: 5cqw; height: 5cqw; color: var(--amber); }
   .book-wrap { transition: none; }
   .spinner { animation: none; }
   .controls *, .page-list button, .side-right, .control-tooltip::after, .page-sheet-overlay { transition: none !important; animation: none !important; }
-  .controls :hover, .controls :active, .page-list button:hover { transform: none !important; }
+  .controls :active { transform: none !important; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .controls :hover, .page-list button:hover { transform: none !important; }
 }
