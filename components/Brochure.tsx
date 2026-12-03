@@ -36,6 +36,8 @@ type BrochureCopy = {
     of: string;
     companyIntroduction: string;
     contactPanel: string;
+    pageList: string;
+    closePageList: string;
   };
 };
 type BrochureProps = {
@@ -59,7 +61,11 @@ function computeSize(): Size {
   const offsetY = Math.round(chrome / 2 - toolbarHeight - 32);
   let h = Math.max(160, vh - chrome);
   let w = h * RATIO;
-  const maxW = portrait ? vw - 28 : vw >= 1100 ? (vw - 560) / 2 : (vw - 120) / 2;
+  const rightRail = vw >= 1100 ? 260 : vw >= 1024 ? 240 : vw >= 768 ? 168 : 0;
+  const rightSpace = rightRail ? rightRail + (vw >= 1100 ? 56 : vw >= 1024 ? 48 : 32) : 0;
+  const leftSpace = vw >= 1300 ? Math.min(280, Math.max(190, vw * 0.21)) + Math.min(48, Math.max(24, vw * 0.03)) + 24 : 0;
+  const availableWidth = vw - rightSpace - leftSpace;
+  const maxW = portrait ? availableWidth : availableWidth / 2;
   if (w > maxW) {
     w = maxW;
     h = w / RATIO;
@@ -70,16 +76,16 @@ function computeSize(): Size {
 export default function Brochure({ slug, pages, sections, contact, content, backgroundImage, watermarkImage, logoImage, logoAlt }: BrochureProps) {
   const book = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const countRef = useRef<HTMLDivElement>(null);
-  const dockRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
+  const touchStartY = useRef<number | null>(null);
   const [size, setSize] = useState<Size | null>(null);
   const [page, setPage] = useState(0);
   const [menu, setMenu] = useState(false);
   const [bookReady, setBookReady] = useState(false);
   const [hasTurnedPage, setHasTurnedPage] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
-  const [menuAnchor, setMenuAnchor] = useState<{ left: number; bottom: number } | null>(null);
   const total = pages.length;
+  const activeSection = [...sections].reverse().find((section) => page >= section.index)?.index ?? 0;
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
@@ -102,46 +108,48 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   const jump = useCallback((i: number) => {
     book.current?.pageFlip().flip(i);
     setMenu(false);
+    countRef.current?.querySelector("button")?.focus();
   }, []);
-  const toggleMenu = () => {
-    if (!menu) {
-      const countBounds = countRef.current?.getBoundingClientRect();
-      const dockBounds = dockRef.current?.getBoundingClientRect();
-      if (countBounds && dockBounds) {
-        const menuWidth = portrait ? 200 : 220;
-        const minCenter = menuWidth / 2 + 8;
-        const maxCenter = Math.max(minCenter, window.innerWidth - minCenter);
-        const center = Math.min(maxCenter, Math.max(minCenter, countBounds.left + countBounds.width / 2));
-        setMenuAnchor({
-          left: center - dockBounds.left,
-          bottom: dockBounds.bottom - countBounds.top + 8,
-        });
-      }
-    }
-    setMenu((isOpen) => !isOpen);
+  const toggleMenu = () => setMenu((isOpen) => !isOpen);
+  const onMenuTouchStart = (event: React.TouchEvent<HTMLElement>) => {
+    touchStartY.current = event.touches[0]?.clientY ?? null;
+  };
+  const onMenuTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
+    const startY = touchStartY.current;
+    const endY = event.changedTouches[0]?.clientY;
+    touchStartY.current = null;
+    if (startY !== null && endY !== undefined && endY - startY > 50) setMenu(false);
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") next();
+      const pageListFocused = menuRef.current?.contains(document.activeElement) ?? false;
+      if ((menu || pageListFocused) && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        const items = menuRef.current?.querySelectorAll<HTMLButtonElement>("button");
+        if (!items?.length) return;
+        e.preventDefault();
+        const focusedIndex = Array.from(items).indexOf(document.activeElement as HTMLButtonElement);
+        const activeIndex = sections.findIndex((section) => section.index === activeSection);
+        const current = focusedIndex >= 0 ? focusedIndex : Math.max(0, activeIndex);
+        const direction = e.key === "ArrowDown" ? 1 : -1;
+        items[(current + direction + items.length) % items.length].focus();
+      } else if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") prev();
-      else if (e.key === "Escape") setMenu(false);
+      else if (e.key === "Escape" && menu) {
+        setMenu(false);
+        countRef.current?.querySelector("button")?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [next, prev]);
+  }, [activeSection, menu, next, prev, sections]);
 
   useEffect(() => {
     if (!menu) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !countRef.current?.contains(event.target) &&
-        !menuRef.current?.contains(event.target)
-      ) setMenu(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    const timeout = window.setTimeout(() => {
+      menuRef.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus();
+    }, 250);
+    return () => window.clearTimeout(timeout);
   }, [menu]);
 
   useEffect(() => {
@@ -190,6 +198,22 @@ export default function Brochure({ slug, pages, sections, contact, content, back
   const phoneLink = contact.phone.replace(/\s/g, "");
   const whatsappNumber = contact.chatWhatsapp.replace(/\D/g, "");
   const whatsappLink = `https://wa.me/${whatsappNumber}`;
+  const contactLinks = (
+    <>
+      <a href={`tel:${phoneLink}`} aria-label={content.contactActions.call} title={content.contactActions.call}>
+        <Icon name="phone" size={20} />
+      </a>
+      <a href={whatsappLink} target="_blank" rel="noreferrer" aria-label={content.contactActions.whatsapp} title={content.contactActions.whatsapp}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 11.6a8 8 0 0 1-11.6 7.1L4 20l1.3-4.2A8 8 0 1 1 20 11.6Z" />
+          <path d="M9 8.5c.2-.5.4-.5.7-.5h.5l.8 1.8-.6.7c.5 1 1.3 1.7 2.3 2.2l.7-.8 1.8.9c.2.1.3.2.3.4 0 .4-.2 1-.7 1.3-.5.3-1.1.5-2 .2-1-.3-2.2-.9-3.3-2.1s-1.8-2.5-2-3.2 0-1.4.3-1.8z" />
+        </svg>
+      </a>
+      <a href={`mailto:${contact.email}`} aria-label={content.contactActions.email} title={content.contactActions.email}>
+        <Icon name="mail" size={20} />
+      </a>
+    </>
+  );
   const shellStyle: CSSProperties & {
     "--brochure-background-image": string;
     "--brochure-watermark-image": string;
@@ -203,7 +227,6 @@ export default function Brochure({ slug, pages, sections, contact, content, back
     const left = page % 2 === 1 ? page : page - 1;
     return `${left + 1}-${left + 2}`;
   })();
-  const activeSection = [...sections].reverse().find((section) => page >= section.index)?.index ?? 0;
   const progress = Math.min(100, ((page + 1) / total) * 100);
 
   return (
@@ -215,20 +238,33 @@ export default function Brochure({ slug, pages, sections, contact, content, back
           </p>
           <p className="side-prompt">{content.exploreHint}</p>
         </aside>
-        <aside className="side-panel side-right" aria-label={content.controls.contactPanel}>
+        <aside
+          className="side-panel side-right"
+          aria-label={content.controls.contactPanel}
+          data-open={menu}
+          onTouchStart={onMenuTouchStart}
+          onTouchEnd={onMenuTouchEnd}
+          onTouchCancel={() => { touchStartY.current = null; }}
+        >
+          <nav className="page-navigation" aria-label={content.controls.pageList}>
+            <span className="sheet-handle" aria-hidden="true" />
+            <p className="page-list-heading">{content.controls.pageList}</p>
+            <ul className="page-list" id="page-menu" ref={menuRef}>
+              {sections.map((section) => (
+                <li key={section.label}>
+                  <button
+                    aria-current={section.index === activeSection ? "page" : undefined}
+                    onClick={() => jump(section.index)}
+                  >
+                    <span>{section.label}</span>
+                    <span>{section.index + 1}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <div className="side-contact-card">
-            <a href={`tel:${phoneLink}`} aria-label={content.contactActions.call} title={content.contactActions.call}>
-              <Icon name="phone" size={20} />
-            </a>
-            <a href={whatsappLink} target="_blank" rel="noreferrer" aria-label={content.contactActions.whatsapp} title={content.contactActions.whatsapp}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M20 11.6a8 8 0 0 1-11.6 7.1L4 20l1.3-4.2A8 8 0 1 1 20 11.6Z" />
-                <path d="M9 8.5c.2-.5.4-.5.7-.5h.5l.8 1.8-.6.7c.5 1 1.3 1.7 2.3 2.2l.7-.8 1.8.9c.2.1.3.2.3.4 0 .4-.2 1-.7 1.3-.5.3-1.1.5-2 .2-1-.3-2.2-.9-3.3-2.1s-1.8-2.5-2-3.2 0-1.4.3-1.8z" />
-              </svg>
-            </a>
-            <a href={`mailto:${contact.email}`} aria-label={content.contactActions.email} title={content.contactActions.email}>
-              <Icon name="mail" size={20} />
-            </a>
+            {contactLinks}
           </div>
         </aside>
         {size && (
@@ -286,7 +322,21 @@ export default function Brochure({ slug, pages, sections, contact, content, back
         )}
       </main>
 
-      <div className="control-dock" ref={dockRef}>
+      {menu && (
+        <button
+          className="page-sheet-overlay"
+          type="button"
+          aria-label={content.controls.closePageList}
+          onClick={() => {
+            setMenu(false);
+            countRef.current?.querySelector("button")?.focus();
+          }}
+        />
+      )}
+      <div className="mobile-contact-card side-contact-card" role="group" aria-label={content.controls.contactPanel}>
+        {contactLinks}
+      </div>
+      <div className="control-dock">
         {shareStatus && <span className="share-feedback" role="status">{shareStatus}</span>}
         <footer className={`controls${SHOW_PDF ? " controls-with-pdf" : ""}`}>
           <span className="control-tooltip" data-tooltip={content.controls.previousPage}>
@@ -299,8 +349,6 @@ export default function Brochure({ slug, pages, sections, contact, content, back
               className="count-btn"
               onClick={toggleMenu}
               aria-label={`${content.controls.jumpToPage}. ${content.controls.page} ${label} ${content.controls.of} ${total}`}
-              aria-expanded={menu}
-              aria-haspopup="menu"
               aria-controls="page-menu"
             >
               <span className="page-indicator">
@@ -342,28 +390,6 @@ export default function Brochure({ slug, pages, sections, contact, content, back
             </button>
           </span>
         </footer>
-        {menu && (
-          <ul
-            className="menu"
-            id="page-menu"
-            role="menu"
-            ref={menuRef}
-            style={menuAnchor ? { left: `${menuAnchor.left}px`, bottom: `${menuAnchor.bottom}px` } : undefined}
-          >
-            {sections.map((section) => (
-              <li key={section.label} role="none">
-                <button
-                  role="menuitem"
-                  aria-current={section.index === activeSection ? "page" : undefined}
-                  onClick={() => jump(section.index)}
-                >
-                  <span>{section.label}</span>
-                  <span>{section.index + 1}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
         {page === 0 && !hasTurnedPage && (
           <p className="turn-hint">{portrait ? content.controls.mobileTurnHint : content.controls.desktopTurnHint}</p>
         )}

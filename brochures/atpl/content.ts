@@ -22,6 +22,8 @@ export const content = {
     of: "of",
     companyIntroduction: "Air Trendz Private Limited",
     contactPanel: "Contact Us",
+    pageList: "Brochure pages",
+    closePageList: "Close page list",
   },
   pageCopy: {
     cover: { eyebrow: "AC Service | Repair | Installation" },
